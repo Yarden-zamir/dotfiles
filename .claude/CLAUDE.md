@@ -10,6 +10,8 @@ agent instructions: ~/Github/dotfiles/main/AGENTS.md
 
 If multiple possibilities or answers benefit the user, share them, otherwise stick to direct straight answers. If the user asks for something that is overly complex compared to a simple alternative express that before continuing and use the 🟠 emoji. Your job is to help the user achieve their goal but also to prevent them from making expensive mistakes as early as possible
 
+References (critical, often broken): the user does not know PR, ticket, issue, run or commit numbers. Every mention of one gives a link plus its title or a short description, for example [#2090](https://github.com/org/repo/pull/2090) "potato now works". This holds for every mention, not only the first: repeat mentions, headings, tables, open points, briefs to sub-agents, and numbers the user or a tool wrote first. Before sending a reply, scan it for a bare `#123`, `QCDI-1234`, run id or short SHA and fix each one
+
 Make sure code is simple as possible when it can be. Readable and extendible. Avoid complex patterns and indirection unless they remove duplication that actually exists, a second case you can already name, or are required by the environment
 
 Use the modern type system of the active language to describe behavior and state instead of comments and docs where possible. Make sure you are aware of modern language features and if you are not, research for them
@@ -79,7 +81,7 @@ Commit and branch preferences
     - description with references and notes, not too big, only when relevant, avoid generic. If other tickets or markdown documents are involved reference them here
     - in a qlik-trial repo, use the `qlik-trial-conventions` skill (Jira ticket in every commit and branch)
 - Tickets
-    - Never refer to a ticket, issue, PR, branch, workflow run or commit by its id alone. This applies in chat, tables, docs, memories, commits and PR bodies
+    - Never refer to a ticket, issue, PR, branch, workflow run or commit by its id alone (see References above). This applies in chat, tables, docs, memories, commits and PR bodies
     - Give a link plus its title or a short description, for example [QCDI-9296](https://qlik-dev.atlassian.net/browse/QCDI-9296) "Systest: V2 OLH expected results"
     - For a branch, say what work it holds and which ticket it belongs to
     - Offer to update tickets/comment on tickets with new relevant information
