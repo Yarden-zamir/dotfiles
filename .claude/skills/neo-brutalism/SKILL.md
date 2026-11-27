@@ -52,6 +52,7 @@ The import loads the fonts on machines that do not have them. Installed fonts st
   --border: #000000;   --shadow-ink: #000000; /* shadows, sticker edges */
   --accent: #6C5CE7;   --accent-fg: #FFFFFF;
   --select: #FFE14D;   --select-fg: #000000;
+  --toggle-on: #B9A8FF; /* checked checkbox, radio and switch, both modes */
   --error: #FF5277;    --error-fg: #B0002A;   --error-surface: #FFE3E9;
   --warning: #FFB347;  --warning-fg: #8A4B00; --warning-surface: #FFF6D1;
   --info: #00B3FF;     --info-fg: #005F87;    --info-surface: #E0F5FF; /* theme key "update" */
@@ -83,10 +84,10 @@ The import loads the fonts on machines that do not have them. Installed fonts st
 - **Borders.** Give every surface, control and table cell a `var(--bw) solid var(--border)` border. Use full ink. Do not fade a border.
 - **Shadows.** Use hard offset shadows only: `var(--shadow)` on cards, 3px on small controls, 2px on stickers. Never blur a shadow.
 - **One shadow per stack.** If a surface sits inside another surface, only the inner surface casts a shadow.
-- **Radius.** Use `var(--radius)`. Stickers and checkboxes use 4px. Only toggle switches and radio buttons are round.
+- **Radius.** Use `var(--radius)`. Stickers, checkboxes and switches use 4px. Only radio buttons are round.
 - **No native browser UI.** Do not use the browser's own tooltips (`title`), checkboxes, radio buttons, switches, select lists, date pickers or colour pickers. They look foreign and differ per browser. Keep the native element for its meaning and keyboard support, set `appearance: none` and style it, or use the standard component below. A native control is fine only inside a form that the browser itself owns, such as a file chooser dialog.
 - **Tooltips everywhere.** Every icon button, control, option, sticker and short label gets a tooltip that says what it is and what happens. Use one short sentence. Show it on hover after 300ms and at once on keyboard focus. Never put needed information only in a tooltip: touch screens have no hover.
-- **Controls.** Checkboxes, radios and switches show the checked state with `--select`, have a hit area of at least 1.75rem, and press into their shadow like buttons.
+- **Controls.** Checkboxes, radios, switches and toggle buttons show the on state with `--toggle-on`, have a hit area of at least 1.75rem, and pop when they turn on. Checkboxes and radios press into their shadow like buttons. A switch knob stretches while it is held.
 - **Overlays.** Menus, tooltips, dialogs and overlay panels are cards: ink border, `--surface` and a hard shadow. Dialogs and overlay panels use `var(--shadow)`; menus and tooltips use 3px. A dialog dims the page with a flat `#0006` layer, without blur.
 - **Selection.** Fill the selected item with `--select` and `--select-fg`: yellow in light mode, accent purple in dark mode. This covers tabs, segments, cells and rows.
 - **Selected list row.** Make it a flat `--select` block with a `--shadow-ink` border, an 8px left edge and no shadow.
@@ -227,42 +228,79 @@ when the pointer leaves. On a one-off page, use `data-tip` with the CSS below.
 ### Checkbox, radio and switch
 
 Keep the native `<input>` for keyboard and screen readers, and remove its look. Wrap it in a
-`<label>` with the text, so the whole row is the hit area.
+`<label>` with the text, so the whole row is the hit area. This is the tick3d look (`src/style.css`, `.limit-switch`):
+square controls, a light purple "on" fill, a bordered knob that stretches while it is held, and a pop when a control turns on.
+Sizes are in px, so that the track and the knob round the same way.
 
 ```css
 .check, .radio {
-  appearance: none; margin: 0; flex: none; width: 1.15em; height: 1.15em; cursor: pointer;
+  appearance: none; margin: 0; flex: none; width: 20px; height: 20px; cursor: pointer;
   display: inline-grid; place-content: center; background: var(--surface);
   border: var(--bw) solid var(--border); box-shadow: 2px 2px 0 0 var(--shadow-ink);
-  transition: transform 80ms, box-shadow 80ms;
+  transition: background 150ms, transform 80ms, box-shadow 80ms;
 }
 .check { border-radius: 4px; }
 .radio { border-radius: 50%; }
+/* The "on" fill is the same light purple in both modes, so the mark is always black. */
 .check::after {
-  content: ""; width: 0.6em; height: 0.32em; opacity: 0;
-  border: solid var(--select-fg); border-width: 0 0 3px 3px; transform: rotate(-45deg) translate(1px, -1px);
+  content: ""; width: 9px; height: 5px; opacity: 0;
+  border: solid #000000; border-width: 0 0 3px 3px; transform: rotate(-45deg) translate(1px, -1px);
 }
-.radio::after { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--select-fg); opacity: 0; }
-.check:checked, .radio:checked { background: var(--select); }
+.radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #000000; opacity: 0; }
+.check:checked, .radio:checked { background: var(--toggle-on); }
 .check:checked::after, .radio:checked::after { opacity: 1; }
 .check:active, .radio:active { transform: translate(2px, 2px); box-shadow: none; }
 .check:disabled, .radio:disabled { opacity: 0.55; cursor: default; }
 
+/* A square switch. The inside is 40 x 20, the knob 16 x 16: it sits 2px from every edge and travels 20px. */
 .switch {
-  appearance: none; margin: 0; flex: none; position: relative; cursor: pointer;
-  width: 2.4em; height: 1.35em; border-radius: 999px; background: var(--surface);
+  appearance: none; margin: 0; padding: 0; flex: none; position: relative; cursor: pointer;
+  width: 44px; height: 24px; border-radius: 4px; background: var(--surface);
   border: var(--bw) solid var(--border); box-shadow: 2px 2px 0 0 var(--shadow-ink);
-  transition: background 120ms, transform 80ms, box-shadow 80ms;
+  transition: background 150ms;
 }
-.switch::before {
-  content: ""; position: absolute; top: 50%; left: 2px; width: 0.95em; height: 0.95em;
-  border-radius: 50%; background: var(--ink); transform: translateY(-50%); transition: left 120ms;
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; box-sizing: border-box; width: 16px; height: 16px;
+  border: var(--bw) solid var(--border); border-radius: 2px; background: var(--raised);
+  transition: translate 150ms, width 150ms, background 150ms;
 }
-.switch:checked { background: var(--select); }
-.switch:checked::before { left: calc(100% - 0.95em - 2px); background: var(--select-fg); }
-.switch:active { transform: translate(2px, 2px); box-shadow: none; }
+.switch:checked { background: var(--toggle-on); }
+.switch:checked::after { background: var(--surface); translate: 20px 0; }
+/* The knob stretches while it is held, like a finger that pushes it. */
+.switch:active::after { width: 20px; }
+.switch:checked:active::after { translate: 16px 0; }
 
-.choice { display: inline-flex; align-items: center; gap: 0.5em; min-height: 1.75rem; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { :is(.check, .radio, .switch), :is(.check, .radio, .switch)::after { transition: none; } }
+
+.choice { display: inline-flex; align-items: center; gap: 0.5em; min-height: 1.75rem; cursor: pointer; font-weight: 700; }
+```
+
+### Toggle button
+
+A button that stays on or off (pause, mute, follow) is a toggle button, as in tick3d (`.btn[aria-pressed]`).
+Mark the state with `aria-pressed`. Pressed, it takes the toggle colour with black text. Its label says the
+current state ("Paused"), and its tooltip says what a click does. Use a switch for a setting in a form, and a toggle
+button for an action in a toolbar.
+
+```css
+.btn[aria-pressed="true"] { background: var(--toggle-on); color: #000000; }
+```
+
+### Pop
+
+A control pops when the user turns it on: a switch, checkbox or radio on `change`, a toggle button on its click.
+Do it in script, not with a CSS animation on `:checked` or `[aria-pressed]`: a CSS animation also runs on page load
+and each time a list renders again.
+
+```js
+function pop(el) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.animate([{ scale: 0.88 }, { scale: 1 }], { duration: 300, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+}
+document.addEventListener("change", (e) => {
+  if (e.target.matches?.(".check, .radio, .switch") && e.target.checked) pop(e.target);
+});
+// For a toggle button: call pop(button) when a click sets aria-pressed="true".
 ```
 
 ### Text field and select
@@ -336,6 +374,7 @@ same content, and a close button.
 ## Checklist before you call the UI done
 
 - No `title` tooltips, and no native checkbox, radio, switch, colour or date picker is visible.
+- Every switch, checkbox, radio and toggle button uses the standard component: square, `--toggle-on` when on, and a pop.
 - Every icon button, control, option and sticker has a tooltip in the standard style.
 - Light and dark mode both look right. Text meets WCAG AA contrast.
 - Text is readable at the default zoom of a laptop: the 18px base, no small pixel sizes.
