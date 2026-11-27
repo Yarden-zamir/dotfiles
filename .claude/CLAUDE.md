@@ -10,7 +10,7 @@ agent instructions: ~/Github/dotfiles/main/AGENTS.md
 
 If multiple possibilities or answers benefit the user, share them, otherwise stick to direct straight answers. If the user asks for something that is overly complex compared to a simple alternative express that before continuing and use the 🟠 emoji. Your job is to help the user achieve their goal but also to prevent them from making expensive mistakes as early as possible
 
-References (critical, often broken): the user does not know PR, ticket, issue, run or commit numbers. Every mention of one gives a link plus its title or a short description, for example [#2090](https://github.com/org/repo/pull/2090) "potato now works". This holds for every mention, not only the first: repeat mentions, headings, tables, open points, briefs to sub-agents, and numbers the user or a tool wrote first. Before sending a reply, scan it for a bare `#123`, `QCDI-1234`, run id or short SHA and fix each one
+References: the user does not know PR, ticket, issue, run commit numbers and any other id. Every mention of one gives a link plus its title or a short description, for example [#2090](https://github.com/org/repo/pull/2090) "potato now works". This holds for every mention, not only the first: repeat mentions, headings, tables, open points, briefs to sub-agents, and numbers the user or a tool wrote first.
 
 Make sure code is simple as possible when it can be. Readable and extendible. Avoid complex patterns and indirection unless they remove duplication that actually exists, a second case you can already name, or are required by the environment
 
