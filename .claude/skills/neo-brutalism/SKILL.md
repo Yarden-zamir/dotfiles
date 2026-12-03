@@ -96,7 +96,8 @@ The import loads the fonts on machines that do not have them. Installed fonts st
 - **Type.** Use `--sans`. Set headings and labels to weight 800 with `letter-spacing: -0.01em`. Set buttons to weight 700.
 - **Section labels.** Use uppercase, weight 800, 0.7rem, `letter-spacing: 0.06em` and `--muted`.
 - **Code and ids.** Use `--mono` for code, ids, hashes, revisions and tokens.
-- **Highlighter.** Put a `--select` marker band behind inline code. Give it no border and no box.
+- **Highlighter.** Put a `--select` marker band behind inline code. Give it no border and no box. Set its text to `--select-fg`: `--ink` on the dark-mode purple band is only 4.3:1.
+- **Text on a fill.** Text on any filled band or block takes the matching `-fg` token, or `#000000` on a fixed sticker colour. Never let it inherit `--ink`.
 - **Stickers.** Show status, levels and tags as small tilted stickers with black text. Use green for working or done, yellow for waiting, pink for other states. For more states, use blue (`--info`), orange (`--warning`) or the accent with white text.
 - **Tilt.** Rotate stickers between -4deg and 4deg. Give neighbours different angles.
 - **Stamp.** Mark settled items with a tilted outline ✓ in `--stamp`: 2px border, weight 900, no fill.
@@ -136,6 +137,7 @@ body {
 h1, h2, h3 { font-weight: 800; letter-spacing: -0.01em; margin: 0; }
 code, pre { font-family: var(--mono); font-size: 0.85em; }
 :not(pre) > code {
+  color: var(--select-fg);
   background: linear-gradient(transparent 35%, var(--select) 35%, var(--select) 88%, transparent 88%);
   padding: 0 2px;
 }
@@ -376,7 +378,7 @@ same content, and a close button.
 - No `title` tooltips, and no native checkbox, radio, switch, colour or date picker is visible.
 - Every switch, checkbox, radio and toggle button uses the standard component: square, `--toggle-on` when on, and a pop.
 - Every icon button, control, option and sticker has a tooltip in the standard style.
-- Light and dark mode both look right. Text meets WCAG AA contrast.
+- Light and dark mode both look right. Every text and background pair meets WCAG AA (4.5:1 for normal text), in both modes. Check the pairs with a contrast calculation, not by eye.
 - Text is readable at the default zoom of a laptop: the 18px base, no small pixel sizes.
 - Every action has a keyboard path, and focus is always visible.
 - No continuous animation. Progress shows as text or a sticker colour.
