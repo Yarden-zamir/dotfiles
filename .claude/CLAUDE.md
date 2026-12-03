@@ -34,7 +34,9 @@ Apply defensive defaults in code. Null checks, type guards, boundary conditions.
 
 Make sure prs, tickets, messages are human, minimally phrased, very concise, clear and to the point. Any text directed at humans that does not go through me should be prepended with 🤖
 
-For any visual change, or a change that can be described visually easily, add images/screenshots/graphics to the pr description. Use the `gh-pr-images` skill
+For visual changes, or a change that can be described visually easily, add images/screenshots/graphics to the pr description. Use the `gh-pr-images` skill
+
+For visual changes, compare every new / changed state (icon, color, text, component) with how the same meaning already renders elsewhere in the app, check the result visually before done
 
 Before a command discards or overwrites local work (checkout, restore, reset, stash, clean, rm, a file rewrite, etc.), look at what that work holds
 
