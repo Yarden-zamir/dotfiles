@@ -103,7 +103,7 @@ Every repo is a container directory:
   space that holds a path, or opens one; navgator and Raycast use it.
 
 `bin/` is not on `PATH`; call these by path. The
-[worktree-repo skill](.claude/skills/worktree-repo/SKILL.md) describes the
+[worktree-repo skill](skills/worktree-repo/SKILL.md) describes the
 layout for agents.
 
 ## Bootstrap
@@ -121,8 +121,11 @@ cd main && make stow-adopt-dry-run && make stow-adopt
 the `main/` checkout into `$HOME`;
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches,
-herdr sockets and logs) out of git. Secrets live in `_shared/` and match
-`*secret*`, so they never enter git.
+herdr sockets and logs) out of git. Private overlays (`~/Github/dotfiles-*/main`)
+are auto-sourced by the shell loaders; run `bin/sync-secrets` to decrypt
+`sops`+`age` secrets into `~/.config/secrets/*.zsh` (`0600`) and
+`bin/sync-agent-skills` to link shared skills into `~/.agents/skills` and
+`~/.claude/skills`.
 
 ## Windows
 
@@ -146,13 +149,11 @@ Run `pwsh -NoProfile -File windows/test-install.ps1` to check settings preservat
 
 ## Also here
 
-- [`.claude/`](.claude): [`CLAUDE.md`](.claude/CLAUDE.md) instructions (the
-  same text as [`AGENTS.md`](AGENTS.md)), [skills](.claude/skills) and
-  settings for [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
-- [`.config/codex`](.config/codex)
-  ([Codex](https://developers.openai.com/codex)),
-  [`.config/navgator`](.config/navgator),
-  [`.config/sessiongator`](.config/sessiongator): agent and tool configs.
+- [`.claude/`](.claude) and [`skills/`](skills): shared base instructions
+  ([`CLAUDE.md`](.claude/CLAUDE.md), linked into Codex, Antigravity, and
+  Copilot CLI), shared base skills, and Claude Code keybindings.
+- [`.config/navgator`](.config/navgator),
+  [`.config/sessiongator`](.config/sessiongator): tool configs.
 - [`raycast/`](raycast): [Raycast script commands](https://github.com/raycast/script-commands)
   (Dock slots, navgator, GatorPad); point Raycast's script directory at
   `$DOTFILES/raycast`.

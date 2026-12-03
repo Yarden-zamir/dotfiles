@@ -1,6 +1,6 @@
 ---
 name: uv-python
-description: Use uv for anything Python. Never invoke python, python3, pip, pipx, poetry, pyenv, or virtualenv directly, uv replaces all of them. Covers project environments, dependencies, locking, tools, tests, CI, Docker, and publishing. Equally the default for throwaway work: any one-off computation, parsing, JSON or CSV handling, HTTP call, or quick check goes through a heredoc into `uv run -` rather than `python -c`, a scratch file, or a bash/jq/awk/sed pipeline. Applies even for a single line, even when no Python project exists, and even when the request never mentions Python.
+description: "Use uv for anything Python. Never invoke python, python3, pip, pipx, poetry, pyenv, or virtualenv directly, uv replaces all of them. Covers project environments, dependencies, locking, tools, tests, CI, Docker, and publishing. Equally the default for throwaway work: any one-off computation, parsing, JSON or CSV handling, HTTP call, or quick check goes through a heredoc into `uv run -` rather than `python -c`, a scratch file, or a bash/jq/awk/sed pipeline. Applies even for a single line, even when no Python project exists, and even when the request never mentions Python."
 license: MIT
 ---
 

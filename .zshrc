@@ -2,9 +2,12 @@
 
 export DOTFILES="$HOME/Github/dotfiles/main"
 
-folders=(
-  "$DOTFILES/zshrc/pre-init"
-  "$DOTFILES/zshrc/init"
-  "$DOTFILES/zshrc/post-init"
-)
+folders=()
+for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/); do
+  folders+=(
+    "$root/zshrc/pre-init"
+    "$root/zshrc/init"
+    "$root/zshrc/post-init"
+  )
+done
 _dotfiles_source_dir "${folders[@]}"

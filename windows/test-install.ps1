@@ -27,6 +27,7 @@ try {
     Assert-True ($config.Contains('[desktop]') -and $config.Contains('keep = true')) 'Windows Codex sections changed.'
     Assert-True (-not $config.Contains('"/Users/') -and -not $config.Contains('"/Applications/')) 'Mac paths entered the Windows config.'
     Assert-True ((Get-FileHash "$testHome\.codex\AGENTS.md").Hash -eq (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash) 'Codex instructions differ from shared instructions.'
+    Assert-True ((Get-FileHash "$testHome\.gemini\config\GEMINI.md").Hash -eq (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash) 'Antigravity instructions differ from shared instructions.'
     Assert-True ((git config --global user.email) -eq 'dev@yarden-zamir.com') 'Git identity differs.'
     Assert-True ((git config --global core.autocrlf) -eq 'input') 'Git line endings differ.'
     $fixture = Join-Path $temporary 'project'

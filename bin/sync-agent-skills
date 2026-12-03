@@ -1,0 +1,72 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Assemble shared base skills from dotfiles and dotfiles-* overlays into ~/.agents/skills and ~/.claude/skills."""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+HOME = pathlib.Path.home()
+DOTFILES = HOME / "Github" / "dotfiles" / "main"
+GITHUB = HOME / "Github"
+
+TARGET_DIRS = [
+    HOME / ".agents" / "skills",
+    HOME / ".claude" / "skills",
+]
+# Runtime subdirectories managed by harnesses themselves (never touch or prune).
+PRESERVED_NAMES = {"synced"}
+
+
+def discover_skill_sources() -> dict[str, pathlib.Path]:
+    roots = [DOTFILES / "skills", *sorted(GITHUB.glob("dotfiles-*/main/skills"))]
+    skills: dict[str, pathlib.Path] = {}
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for entry in sorted(root.iterdir()):
+            if entry.name.startswith("."):
+                continue
+            resolved = entry.resolve()
+            if not (resolved / "SKILL.md").is_file():
+                print(f"skipping {entry} (no SKILL.md)", file=sys.stderr)
+                continue
+            if entry.name in skills:
+                raise RuntimeError(f"Duplicate skill name {entry.name!r}: {skills[entry.name]} and {entry}")
+            skills[entry.name] = entry
+    return skills
+
+
+def sync_dir(target_dir: pathlib.Path, skills: dict[str, pathlib.Path]) -> None:
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for existing in sorted(target_dir.iterdir()):
+        if existing.name in PRESERVED_NAMES:
+            continue
+        if existing.is_symlink() and existing.name not in skills:
+            existing.unlink()
+            print(f"pruned {existing}")
+    for name, src in sorted(skills.items()):
+        dst = target_dir / name
+        if dst.is_symlink():
+            if pathlib.Path(dst.readlink()) == src:
+                continue
+            dst.unlink()
+        elif dst.exists():
+            raise RuntimeError(f"Refusing to overwrite non-symlink {dst}")
+        dst.symlink_to(src)
+        print(f"linked {dst} -> {src}")
+
+
+def main() -> int:
+    skills = discover_skill_sources()
+    for target in TARGET_DIRS:
+        sync_dir(target, skills)
+    print(f"synced {len(skills)} shared base skills into {len(TARGET_DIRS)} target dirs")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

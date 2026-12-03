@@ -20,14 +20,15 @@
 README\.md
 LICENSE\.md
 Makefile
-AGENTS\.md
 tests
 bin/share
+^skills$
 
 # Shell phase source trees — sourced via $DOTFILES, never symlinked into $HOME
 zshenv
 zshrc
 zprofile
+bashrc
 completions
 
 # Local-only / app-managed paths (not meant to live in $HOME)

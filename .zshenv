@@ -43,10 +43,16 @@ _dotfiles_source_dir() {
   done
 }
 
-folders=(
-  "$DOTFILES/zshenv/pre-init"
-  "$DOTFILES/zshenv/init"
-  "$DOTFILES/zshenv/post-init"
-)
+_dotfiles_roots=("$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/))
+
+folders=()
+for root in "${_dotfiles_roots[@]}"; do
+  folders+=(
+    "$root/zshenv/pre-init"
+    "$root/zshenv/init"
+    "$root/zshenv/post-init"
+  )
+done
+folders+=("$HOME/.config/secrets")
 _dotfiles_source_dir "${folders[@]}"
 # . "$HOME/.cargo/env"

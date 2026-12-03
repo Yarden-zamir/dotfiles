@@ -14,7 +14,10 @@ _dotfiles_source_dir() {
     done
 }
 
-_dotfiles_source_dir \
-    "$DOTFILES/bashrc/pre-init" \
-    "$DOTFILES/bashrc/init" \
-    "$DOTFILES/bashrc/post-init"
+for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main; do
+    [[ -d $root ]] || continue
+    _dotfiles_source_dir \
+        "$root/bashrc/pre-init" \
+        "$root/bashrc/init" \
+        "$root/bashrc/post-init"
+done

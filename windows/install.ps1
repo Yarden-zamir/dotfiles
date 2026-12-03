@@ -53,9 +53,11 @@ $claudeHome = Join-Path $HomeDirectory '.claude'
 foreach ($name in @('CLAUDE.md', 'keybindings.json')) {
     Install-Entry "$repository\.claude\$name" "$claudeHome\$name"
 }
-foreach ($skill in Get-ChildItem "$repository\.claude\skills" -Directory) {
+foreach ($skill in Get-ChildItem "$repository\skills" -Directory) {
     Install-Entry $skill.FullName "$claudeHome\skills\$($skill.Name)"
+    Install-Entry $skill.FullName "$HomeDirectory\.agents\skills\$($skill.Name)"
 }
+Install-Entry "$repository\.claude\CLAUDE.md" "$HomeDirectory\.copilot\copilot-instructions.md"
 $settingsPath = Join-Path $claudeHome 'settings.json'
 $settings = if (Test-Path $settingsPath) { Get-Content $settingsPath -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
 $sourceSettings = Join-Path $repository '.claude\settings.json'
@@ -71,28 +73,12 @@ Write-Configuration $settingsPath (($settings | ConvertTo-Json -Depth 50) + "`n"
 
 $codexHome = Join-Path $HomeDirectory '.codex'
 Install-Entry "$repository\.claude\CLAUDE.md" "$codexHome\AGENTS.md"
-$portable = [ordered]@{}
-foreach ($line in Get-Content "$repository\.config\codex\config.toml") {
-    if ($line.TrimStart().StartsWith('[')) { break }
-    $key = $line.Split('=', 2)[0].Trim()
-    if ($key -in @('model', 'model_reasoning_effort')) { $portable[$key] = $line }
+
+$geminiConfig = Join-Path $HomeDirectory '.gemini\config'
+Install-Entry "$repository\.claude\CLAUDE.md" "$geminiConfig\GEMINI.md"
+foreach ($skill in Get-ChildItem "$repository\skills" -Directory) {
+    Install-Entry $skill.FullName "$geminiConfig\skills\$($skill.Name)"
 }
-$instructionPath = "$codexHome\AGENTS.md".Replace('\', '/')
-$portable['model_instructions_file'] = 'model_instructions_file = "' + $instructionPath + '"'
-$configPath = Join-Path $codexHome 'config.toml'
-$configLines = if (Test-Path $configPath) { @(Get-Content $configPath) } else { @() }
-$sectionStarted = $false
-$updatedLines = [Collections.Generic.List[string]]::new()
-foreach ($line in $configLines) {
-    if (-not $sectionStarted -and $line.TrimStart().StartsWith('[')) {
-        foreach ($value in $portable.Values) { $updatedLines.Add($value) }
-        $sectionStarted = $true
-    }
-    $key = $line.Split('=', 2)[0].Trim()
-    if ($sectionStarted -or -not $portable.Contains($key)) { $updatedLines.Add($line) }
-}
-if (-not $sectionStarted) { foreach ($value in $portable.Values) { $updatedLines.Add($value) } }
-Write-Configuration $configPath (($updatedLines -join "`n").TrimEnd() + "`n")
 
 $gitKeys = @(
     'filter.lfs.clean', 'filter.lfs.smudge', 'filter.lfs.process', 'filter.lfs.required',

@@ -16,23 +16,16 @@
 /.claude/*
 !/.claude/CLAUDE.md
 !/.claude/keybindings.json
-!/.claude/skills/
 
-/.config/codex/*
-!/.config/codex/config.toml
+/.gemini/*
+!/.gemini/config/
+/.gemini/config/*
+!/.gemini/config/GEMINI.md
+!/.gemini/config/skills
 
-# Local secrets and work-environment overlays
+# Local secrets (real secrets live in ~/.config/secrets via sops+age)
 *secret*
-/zshenv/init/*.secret.zsh
-/zshenv/init/env.*.work.zsh
-/zshenv/init/env.secrets.*.zsh
-/zshenv/init/shelf/
-/zshrc/init/*.secret.zsh
-zshenv/init/sde.zsh
-.claude/skills/arch-001-detailed-design-author/references/grill-me.md
-.claude/skills/arch-001-detailed-design-author/SKILL.md
-.claude/skills/gateway-host-setup/SKILL.md
-.claude/skills/install-practice-card/SKILL.md
+!/bin/sync-secrets
 
 # herdr runtime state. On a host where stow folds .config/herdr into one
 # symlink (the VPS), the server writes these inside the repo checkout.
@@ -44,5 +37,3 @@ zshenv/init/sde.zsh
 /.config/herdr/sessions/
 /.config/herdr/*.log
 /.config/herdr/*.sock
-.claude/skills/sde
-/.claude/skills/synced
