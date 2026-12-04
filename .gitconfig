@@ -238,7 +238,7 @@
 	repo = /Users/kcw/GitHub/zsh-syntax-highlighting
 [credential "https://github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !sh -c 'PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:$PATH" exec gh "$@"' -- auth git-credential
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !sh -c 'PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:$PATH" exec gh "$@"' -- auth git-credential

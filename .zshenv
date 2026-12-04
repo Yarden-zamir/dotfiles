@@ -54,4 +54,5 @@ for root in "${_dotfiles_roots[@]}"; do
   )
 done
 _dotfiles_source_dir "${folders[@]}"
+[[ -r "$HOME/.local/bin/env" ]] && source "$HOME/.local/bin/env"
 # . "$HOME/.cargo/env"
