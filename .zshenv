@@ -53,6 +53,5 @@ for root in "${_dotfiles_roots[@]}"; do
     "$root/zshenv/post-init"
   )
 done
-folders+=("$HOME/.config/secrets")
 _dotfiles_source_dir "${folders[@]}"
 # . "$HOME/.cargo/env"

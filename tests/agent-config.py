@@ -3,12 +3,14 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml>=6.0"]
 # ///
-"""Verify cross-harness agent configs, symlinks, skill YAML, MCP dedup, and settings parity."""
+"""Verify cross-harness agent configs, symlinks, skill YAML, MCP dedup, settings parity, and shell hygiene."""
 
 from __future__ import annotations
 
 import json
 import pathlib
+import shlex
+import subprocess
 import sys
 import yaml
 
@@ -25,6 +27,19 @@ SECRET_ENV_SUBSTRINGS = ("x-api-key", "sk-", "ghp_", "gho_", "xoxb-", "xoxp-")
 
 def fail(errors: list[str], msg: str) -> None:
     errors.append(msg)
+
+
+def check_unfolded_dirs(errors: list[str]) -> None:
+    for d in (HOME / ".claude", HOME / ".agents"):
+        if d.is_symlink() or not d.is_dir():
+            fail(errors, f"{d} must be a real directory (not a folded Stow symlink)")
+    for forbidden in (
+        DOTFILES / ".claude" / "settings.json",
+        DOTFILES / ".claude" / "settings.local.json",
+        DOTFILES / ".agents",
+    ):
+        if forbidden.exists() or forbidden.is_symlink():
+            fail(errors, f"Runtime path {forbidden} must not live inside dotfiles/main (hijacks work/project configs)")
 
 
 def check_base_prompts(errors: list[str]) -> None:
@@ -204,24 +219,80 @@ def check_t3_aisdlc(errors: list[str]) -> None:
         if key not in pis or not pis[key].get("enabled"):
             fail(errors, f"Missing or disabled T3 provider instance: {key}")
 
+    launch_args = shlex.split(pis.get("claudeWorkAisdlc", {}).get("config", {}).get("launchArgs", ""))
+    if "--settings" in launch_args:
+        idx = launch_args.index("--settings")
+        if idx + 1 >= len(launch_args):
+            fail(errors, "claudeWorkAisdlc --settings has no value")
+        else:
+            s_path = pathlib.Path(launch_args[idx + 1])
+            if not s_path.is_file():
+                fail(errors, f"claudeWorkAisdlc --settings file missing: {s_path}")
+            else:
+                try:
+                    json.loads(s_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    fail(errors, f"claudeWorkAisdlc --settings invalid JSON: {exc}")
+
     if AISDLC_HOME.is_dir():
-        for rel in (".github/skills", ".github/agents", ".copilot-hooks-plugin/plugin.json", ".copilot-hooks-plugin/hooks/hooks.json"):
-            p = AISDLC_HOME / rel
-            if not p.exists():
-                fail(errors, f"Missing AI-SDLC Copilot wiring: {p}")
+        agents_link = AISDLC_HOME / ".github" / "agents"
+        if not agents_link.is_dir():
+            fail(errors, f"Missing AI-SDLC Copilot agents dir: {agents_link}")
+        plugin_json = AISDLC_HOME / ".copilot-hooks-plugin" / "plugin.json"
+        hooks_json = AISDLC_HOME / ".copilot-hooks-plugin" / "hooks" / "hooks.json"
+        for p in (plugin_json, hooks_json):
+            if not p.is_file():
+                fail(errors, f"Missing AI-SDLC Copilot plugin file: {p}")
+            else:
+                try:
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                    if p == hooks_json and not any(data.get("hooks", {}).values()):
+                        fail(errors, f"Merged AI-SDLC Copilot hooks file has zero hooks: {p}")
+                except json.JSONDecodeError as exc:
+                    fail(errors, f"Invalid JSON in {p}: {exc}")
+
+
+def check_shell_and_stow(errors: list[str]) -> None:
+    # Non-interactive zsh must stay free of work/personal secrets
+    res = subprocess.run(
+        ["env", "-i", f"HOME={HOME}", "PATH=/usr/bin:/bin", "/bin/zsh", "-c",
+         'printf "%s|%s|%s" "${GITHUB_TOKEN:+SET}" "${ATUIN_PASSWORD:+SET}" "${SNOWFLAKE_PASSWORD:+SET}"'],
+        capture_output=True, text=True, check=False,
+    )
+    if res.returncode != 0 or res.stdout != "||":
+        fail(errors, f"Non-interactive zsh leaked secrets or failed: rc={res.returncode} out={res.stdout!r} err={res.stderr!r}")
+
+    # bash -e with CLAUDECODE=1 must source ~/.bashrc cleanly
+    res_bash = subprocess.run(
+        ["env", "-i", f"HOME={HOME}", "PATH=/usr/bin:/bin", "CLAUDECODE=1", f"BASH_ENV={HOME / '.bashrc'}",
+         "/bin/bash", "-e", "-c", "true"],
+        capture_output=True, text=True, check=False,
+    )
+    if res_bash.returncode != 0:
+        fail(errors, f"bash -e failed under BASH_ENV=~/.bashrc: rc={res_bash.returncode} err={res_bash.stderr!r}")
+
+    # Stow dry-run must exit 0
+    res_stow = subprocess.run(
+        ["make", "-C", str(DOTFILES), "stow-adopt-dry-run"],
+        capture_output=True, text=True, check=False,
+    )
+    if res_stow.returncode != 0:
+        fail(errors, f"make stow-adopt-dry-run failed (rc={res_stow.returncode}): {res_stow.stderr.strip()}")
 
 
 def main() -> int:
     errors: list[str] = []
+    check_unfolded_dirs(errors)
     check_base_prompts(errors)
     check_skills(errors)
     check_settings_and_mcps(errors)
     check_t3_aisdlc(errors)
+    check_shell_and_stow(errors)
     if errors:
         for e in errors:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print("PASS: all agent prompts, skills, settings parity, MCP dedup, and T3 AI-SDLC checks succeeded.")
+    print("PASS: all agent prompts, unfolded dirs, skills, settings parity, MCP dedup, T3 AI-SDLC, shell hygiene, and Stow checks succeeded.")
     return 0
 
 

@@ -1,0 +1,140 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Idempotently wire shared base skills, global base prompts, and AI-SDLC Copilot hooks across harnesses."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+HOME = pathlib.Path.home()
+DOTFILES = HOME / "Github" / "dotfiles" / "main"
+GITHUB = HOME / "Github"
+CLAUDE_MD = DOTFILES / ".claude" / "CLAUDE.md"
+KEYBINDINGS = DOTFILES / ".claude" / "keybindings.json"
+T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
+AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
+
+SKILL_TARGET_DIRS = [
+    HOME / ".agents" / "skills",
+    HOME / ".claude" / "skills",
+]
+# Runtime subdirectories managed by harnesses themselves (never touch or prune).
+PRESERVED_NAMES = {"synced"}
+
+
+def ensure_symlink(link: pathlib.Path, target: pathlib.Path) -> None:
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink():
+        if pathlib.Path(link.readlink()) == target:
+            return
+        link.unlink()
+    elif link.exists():
+        raise RuntimeError(f"Refusing to overwrite non-symlink {link}")
+    link.symlink_to(target)
+    print(f"linked {link} -> {target}")
+
+
+def discover_skill_sources() -> dict[str, pathlib.Path]:
+    roots = [DOTFILES / "skills", *sorted(GITHUB.glob("dotfiles-*/main/skills"))]
+    skills: dict[str, pathlib.Path] = {}
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for entry in sorted(root.iterdir()):
+            if entry.name.startswith("."):
+                continue
+            resolved = entry.resolve()
+            if not (resolved / "SKILL.md").is_file():
+                print(f"skipping {entry} (no SKILL.md)", file=sys.stderr)
+                continue
+            if entry.name in skills:
+                raise RuntimeError(f"Duplicate skill name {entry.name!r}: {skills[entry.name]} and {entry}")
+            skills[entry.name] = entry
+    return skills
+
+
+def sync_skills() -> int:
+    skills = discover_skill_sources()
+    for target_dir in SKILL_TARGET_DIRS:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for existing in sorted(target_dir.iterdir()):
+            if existing.name in PRESERVED_NAMES:
+                continue
+            if existing.is_symlink() and existing.name not in skills:
+                existing.unlink()
+                print(f"pruned {existing}")
+        for name, src in sorted(skills.items()):
+            ensure_symlink(target_dir / name, src)
+    return len(skills)
+
+
+def sync_global_prompts() -> None:
+    # Keep ~/.claude links Stow-relative so `make stow-adopt-dry-run` stays clean.
+    ensure_symlink(HOME / ".claude" / "CLAUDE.md", pathlib.Path("../Github/dotfiles/main/.claude/CLAUDE.md"))
+    ensure_symlink(HOME / ".claude" / "keybindings.json", pathlib.Path("../Github/dotfiles/main/.claude/keybindings.json"))
+    if (HOME / ".claude-work").is_dir():
+        ensure_symlink(HOME / ".claude-work" / "CLAUDE.md", HOME / ".claude" / "CLAUDE.md")
+    if (HOME / ".codex").is_dir():
+        ensure_symlink(HOME / ".codex" / "AGENTS.md", CLAUDE_MD)
+    if (HOME / ".copilot").is_dir():
+        ensure_symlink(HOME / ".copilot" / "copilot-instructions.md", CLAUDE_MD)
+    if T3_AGY_DIR.is_dir():
+        for profile in sorted(T3_AGY_DIR.iterdir()):
+            cfg = profile / "config"
+            if cfg.is_dir():
+                ensure_symlink(cfg / "GEMINI.md", HOME / ".gemini" / "config" / "GEMINI.md")
+                ensure_symlink(cfg / "skills", HOME / ".gemini" / "config" / "skills")
+
+
+def sync_aisdlc_copilot() -> None:
+    if not (AISDLC_HOME / ".copilot").is_dir():
+        return
+    # Copilot --add-dir loads .github/agents (skills come from COPILOT_SKILLS_DIRS).
+    gh_skills = AISDLC_HOME / ".github" / "skills"
+    if gh_skills.is_symlink():
+        gh_skills.unlink()
+        print(f"pruned redundant {gh_skills}")
+    ensure_symlink(AISDLC_HOME / ".github" / "agents", pathlib.Path("../.copilot/agents"))
+
+    # Dynamically merge every *.json hook file under .copilot/hooks into a hooks-only --plugin-dir.
+    plugin_dir = AISDLC_HOME / ".copilot-hooks-plugin"
+    hooks_dir = plugin_dir / "hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    (plugin_dir / "plugin.json").write_text(
+        json.dumps({"name": "aisdlc-hooks", "version": "1.0.0", "hooks": "hooks/hooks.json"}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    merged_hooks: dict[str, list[dict]] = {}
+    source_hooks_dir = AISDLC_HOME / ".copilot" / "hooks"
+    if source_hooks_dir.is_dir():
+        for hook_file in sorted(source_hooks_dir.glob("*.json")):
+            data = json.loads(hook_file.read_text(encoding="utf-8"))
+            for event, entries in data.get("hooks", {}).items():
+                if isinstance(entries, list):
+                    merged_hooks.setdefault(event, []).extend(entries)
+
+    hooks_out = hooks_dir / "hooks.json"
+    if hooks_out.is_symlink():
+        hooks_out.unlink()
+    hooks_out.write_text(
+        json.dumps({"version": 1, "hooks": merged_hooks}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"merged {sum(len(v) for v in merged_hooks.values())} AI-SDLC Copilot hook entries into {hooks_out}")
+
+
+def main() -> int:
+    count = sync_skills()
+    sync_global_prompts()
+    sync_aisdlc_copilot()
+    print(f"synced {count} shared base skills, global prompts, and AI-SDLC Copilot wiring")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

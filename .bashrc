@@ -9,7 +9,8 @@ _dotfiles_source_dir() {
     for folder in "$@"; do
         [[ -d $folder ]] || continue
         for file in "$folder"/*.bash; do
-            [[ -f $file ]] && source "$file"
+            [[ -f $file ]] || continue
+            source "$file"
         done
     done
 }

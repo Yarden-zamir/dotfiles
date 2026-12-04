@@ -11,3 +11,6 @@ for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/); do
   )
 done
 _dotfiles_source_dir "${folders[@]}"
+
+# Interactive personal secrets (e.g. Atuin sync). Work secrets stay opt-in via with-qlik-secrets.
+[[ -r "$HOME/.config/secrets/personal.zsh" ]] && source "$HOME/.config/secrets/personal.zsh"

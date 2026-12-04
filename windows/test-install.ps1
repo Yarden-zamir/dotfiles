@@ -24,10 +24,14 @@ try {
     Assert-True (Test-Path $settings.env.CLAUDE_CODE_GIT_BASH_PATH) 'Git Bash path does not exist.'
     Assert-True ((Get-Content "$testHome\.claude\.credentials.json") -eq 'sentinel-not-a-real-credential') 'Credentials changed.'
     $config = Get-Content "$testHome\.codex\config.toml" -Raw
-    Assert-True ($config.Contains('[desktop]') -and $config.Contains('keep = true')) 'Windows Codex sections changed.'
-    Assert-True (-not $config.Contains('"/Users/') -and -not $config.Contains('"/Applications/')) 'Mac paths entered the Windows config.'
-    Assert-True ((Get-FileHash "$testHome\.codex\AGENTS.md").Hash -eq (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash) 'Codex instructions differ from shared instructions.'
-    Assert-True ((Get-FileHash "$testHome\.gemini\config\GEMINI.md").Hash -eq (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash) 'Antigravity instructions differ from shared instructions.'
+    Assert-True ($config.Contains('[desktop]') -and $config.Contains('keep = true')) 'Windows Codex config changed.'
+    $sharedHash = (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash
+    Assert-True ((Get-FileHash "$testHome\.codex\AGENTS.md").Hash -eq $sharedHash) 'Codex instructions differ from shared instructions.'
+    Assert-True ((Get-FileHash "$testHome\.gemini\config\GEMINI.md").Hash -eq $sharedHash) 'Antigravity instructions differ from shared instructions.'
+    Assert-True ((Get-FileHash "$testHome\.copilot\copilot-instructions.md").Hash -eq $sharedHash) 'Copilot instructions differ from shared instructions.'
+    foreach ($skillsDir in @("$testHome\.claude\skills", "$testHome\.agents\skills", "$testHome\.gemini\config\skills")) {
+        Assert-True (Test-Path "$skillsDir\uv-python\SKILL.md") "uv-python skill missing from $skillsDir."
+    }
     Assert-True ((git config --global user.email) -eq 'dev@yarden-zamir.com') 'Git identity differs.'
     Assert-True ((git config --global core.autocrlf) -eq 'input') 'Git line endings differ.'
     $fixture = Join-Path $temporary 'project'
@@ -53,7 +57,7 @@ try {
         Assert-True ($rendered.Contains('[main]')) 'Prompt omitted the Git branch.'
         Assert-True ($global:LASTEXITCODE -eq 17) 'Prompt changed LASTEXITCODE.'
     } finally { Pop-Location }
-    Write-Host "PASS: settings, credentials, portable config, Git identity, idempotence, and profile. Fixtures: $temporary"
+    Write-Host "PASS: settings, credentials, instructions, skills, Git identity, idempotence, and profile. Fixtures: $temporary"
 } finally {
     $env:GIT_CONFIG_GLOBAL = $previousGlobalConfig
     $global:LASTEXITCODE = $previousExitCode

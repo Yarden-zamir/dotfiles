@@ -122,10 +122,11 @@ the `main/` checkout into `$HOME`;
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches,
 herdr sockets and logs) out of git. Private overlays (`~/Github/dotfiles-*/main`)
-are auto-sourced by the shell loaders; run `bin/sync-secrets` to decrypt
-`sops`+`age` secrets into `~/.config/secrets/*.zsh` (`0600`) and
-`bin/sync-agent-skills` to link shared skills into `~/.agents/skills` and
-`~/.claude/skills`.
+are auto-sourced by the shell loaders; run `make sync` to decrypt
+`sops`+`age` secrets (needs `sops >= 3.12` and `age >= 1.3.0`) into
+`~/.config/secrets/*.zsh` (`0600`) and wire shared skills, global agent
+prompts, and AI-SDLC Copilot hooks across harnesses. Run `make check` to verify
+Stow dry-run and `tests/agent-config.py`.
 
 ## Windows
 
@@ -135,9 +136,8 @@ Use PowerShell 7 and Git for Windows. Keep the same `.bare/`, `_shared/`, and `m
 pwsh -NoProfile -File "$HOME\Github\dotfiles\main\windows\install.ps1"
 ```
 
-The installer applies Claude instructions, skills, keybindings, and available shared settings without replacing credentials or runtime directories.
-It uses the same Codex model preferences and instructions as the Mac, but preserves Windows plugins and runtime configuration.
-Codex uses the native Windows `$HOME\.codex` directory. Mac application paths do not transfer.
+The installer applies Claude, Codex, Antigravity, and Copilot instructions, portable skills (pruning removed managed skills), and Claude keybindings without replacing credentials or runtime directories.
+Codex uses the native Windows `$HOME\.codex` directory and preserves existing `config.toml` and plugins.
 The installer skips external skill links that depend on other Mac repositories.
 Git receives portable settings, the shared ignore file, and a Windows checkout hook in `$HOME/.config/git/hooks`.
 The hook reuses the shared linker and converts Git drive paths for Git Bash.

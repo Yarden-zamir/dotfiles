@@ -49,22 +49,44 @@ function Write-Configuration([string]$Path, [string]$Content) {
     [IO.File]::WriteAllText($Path, $Content, [Text.UTF8Encoding]::new($false))
 }
 
+function Sync-SkillDirectory([string]$DestinationRoot, [object[]]$Skills) {
+    New-Item -ItemType Directory -Path $DestinationRoot -Force | Out-Null
+    $manifestPath = Join-Path $DestinationRoot '.dotfiles-managed-skills.txt'
+    $previous = if (Test-Path -LiteralPath $manifestPath) {
+        @(Get-Content -LiteralPath $manifestPath | Where-Object { $_.Trim() })
+    } else {
+        @()
+    }
+    $currentNames = @($Skills | ForEach-Object { $_.Name })
+    foreach ($stale in $previous) {
+        if ($stale -notin $currentNames) {
+            $stalePath = Join-Path $DestinationRoot $stale
+            if (Test-Path -LiteralPath $stalePath) {
+                Remove-Item -LiteralPath $stalePath -Recurse -Force
+                Write-Host "Pruned $stalePath"
+            }
+        }
+    }
+    foreach ($skill in $Skills) {
+        Install-Entry $skill.FullName (Join-Path $DestinationRoot $skill.Name)
+    }
+    Write-Configuration $manifestPath (($currentNames | Sort-Object) -join "`n") + "`n"
+}
+
+$portableSkills = @(
+    Get-ChildItem "$repository\skills" -Directory |
+        Where-Object { -not $_.LinkType -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) }
+)
+
 $claudeHome = Join-Path $HomeDirectory '.claude'
 foreach ($name in @('CLAUDE.md', 'keybindings.json')) {
     Install-Entry "$repository\.claude\$name" "$claudeHome\$name"
 }
-foreach ($skill in Get-ChildItem "$repository\skills" -Directory) {
-    Install-Entry $skill.FullName "$claudeHome\skills\$($skill.Name)"
-    Install-Entry $skill.FullName "$HomeDirectory\.agents\skills\$($skill.Name)"
-}
-Install-Entry "$repository\.claude\CLAUDE.md" "$HomeDirectory\.copilot\copilot-instructions.md"
+Sync-SkillDirectory (Join-Path $claudeHome 'skills') $portableSkills
+Sync-SkillDirectory (Join-Path $HomeDirectory '.agents\skills') $portableSkills
+
 $settingsPath = Join-Path $claudeHome 'settings.json'
 $settings = if (Test-Path $settingsPath) { Get-Content $settingsPath -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
-$sourceSettings = Join-Path $repository '.claude\settings.json'
-if (Test-Path $sourceSettings) {
-    $sharedSettings = Get-Content $sourceSettings -Raw | ConvertFrom-Json -AsHashtable
-    foreach ($key in $sharedSettings.Keys) { $settings[$key] = $sharedSettings[$key] }
-}
 if (-not $settings.ContainsKey('env')) { $settings['env'] = @{} }
 $bashPath = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
 if (-not (Test-Path $bashPath)) { throw 'Install Git for Windows first.' }
@@ -74,11 +96,11 @@ Write-Configuration $settingsPath (($settings | ConvertTo-Json -Depth 50) + "`n"
 $codexHome = Join-Path $HomeDirectory '.codex'
 Install-Entry "$repository\.claude\CLAUDE.md" "$codexHome\AGENTS.md"
 
+Install-Entry "$repository\.claude\CLAUDE.md" (Join-Path $HomeDirectory '.copilot\copilot-instructions.md')
+
 $geminiConfig = Join-Path $HomeDirectory '.gemini\config'
 Install-Entry "$repository\.claude\CLAUDE.md" "$geminiConfig\GEMINI.md"
-foreach ($skill in Get-ChildItem "$repository\skills" -Directory) {
-    Install-Entry $skill.FullName "$geminiConfig\skills\$($skill.Name)"
-}
+Sync-SkillDirectory (Join-Path $geminiConfig 'skills') $portableSkills
 
 $gitKeys = @(
     'filter.lfs.clean', 'filter.lfs.smudge', 'filter.lfs.process', 'filter.lfs.required',
@@ -99,15 +121,25 @@ $gitSettings = [ordered]@{
     'user.name' = 'Yarden Zamir'
     'user.email' = 'dev@yarden-zamir.com'
     'core.autocrlf' = 'input'
-    'init.defaultBranch' = 'main'
-    'core.hooksPath' = "$HomeDirectory/.config/git/hooks".Replace('\', '/')
-    'core.excludesfile' = "$repository/global.gitignore".Replace('\', '/')
-    'dotfiles.windowsSymlinks' = $useLinks.ToString().ToLowerInvariant()
-    'dotfiles.root' = $repository.Replace('\', '/')
+    'core.excludesfile' = (Join-Path $repository 'global.gitignore').Replace('\', '/')
+    'core.hooksPath' = (Join-Path $HomeDirectory '.config\git\hooks').Replace('\', '/')
 }
-foreach ($key in $gitSettings.Keys) {
-    git config --global $key $gitSettings[$key]
-    if ($LASTEXITCODE -ne 0) { throw "Could not set Git option: $key" }
+foreach ($entry in $gitSettings.GetEnumerator()) {
+    git config --global $entry.Key $entry.Value
+    if ($LASTEXITCODE -ne 0) { throw "Could not set Git setting: $($entry.Key)" }
 }
-Install-Entry "$PSScriptRoot\profile.ps1" $ProfilePath
-Write-Host "Complete. Developer Mode: $useLinks. Open a new PowerShell terminal."
+$profileBlock = (Get-Content "$PSScriptRoot\profile.ps1" -Raw).TrimEnd()
+$existingProfile = if (Test-Path $ProfilePath) { Get-Content $ProfilePath -Raw } else { '' }
+$start = '# >>> dotfiles >>>'
+$end = '# <<< dotfiles <<<'
+$startIndex = $existingProfile.IndexOf($start)
+$endIndex = if ($startIndex -ge 0) { $existingProfile.IndexOf($end, $startIndex) } else { -1 }
+$newProfile = if ($startIndex -ge 0 -and $endIndex -ge 0) {
+    $existingProfile.Substring(0, $startIndex) + $profileBlock + $existingProfile.Substring($endIndex + $end.Length)
+} elseif ([string]::IsNullOrWhiteSpace($existingProfile)) {
+    $profileBlock + "`n"
+} else {
+    $existingProfile.TrimEnd() + "`n`n" + $profileBlock + "`n"
+}
+Write-Configuration $ProfilePath $newProfile
+Write-Host 'Windows dotfiles install complete.'

@@ -1,10 +1,9 @@
 # GNU Stow ignore — controls what is NOT symlinked into $HOME.
 # Stow's job: keep repo-internal, non-dotfile paths out of the stow target.
 #
-# Runtime/secret state is git's concern (see .gitignore), NOT stow's: dirs like
-# .claude and .agents are stowed as a single folded symlink,
-# so stow never descends into their runtime subdirs — enumerating them here
-# would be inert. That is why this list is short and does not mirror .gitignore.
+# Runtime/secret state is git's concern (see .gitignore), NOT stow's.
+# ~/.claude and ~/.agents are real directories in $HOME (not folded links),
+# so Stow links only tracked files inside .claude/ (CLAUDE.md, keybindings.json).
 #
 # NOTE: a custom .stow-local-ignore replaces Stow's built-in defaults, so the
 # VCS/metadata entries below must be listed explicitly.
@@ -21,7 +20,10 @@ README\.md
 LICENSE\.md
 Makefile
 tests
-bin/share
+^bin$
+^docs$
+^iTerm2$
+^windows$
 ^skills$
 
 # Shell phase source trees — sourced via $DOTFILES, never symlinked into $HOME
