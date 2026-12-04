@@ -34,4 +34,4 @@ pbpaste | $DOTFILES/bin/vault set <category> <NAME>
 - Pass new secret values on stdin only, never in command arguments.
 - In `personal`, avoid names that CLIs read automatically (such as `ANTHROPIC_API_KEY`); use a scoped name like `T3CODE_EVAL_ANTHROPIC_API_KEY`.
 - Before storing a value, verify what it is without printing it (for example with a read-only API call).
-- Commit the updated `.enc.yaml` inside its private overlay only. Push only when the user asks.
+- Commit the updated `.enc.yaml` inside its private overlay only.
