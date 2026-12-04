@@ -13,7 +13,6 @@ Run with --check to fail when a generated file differs from the files on disk.
 """
 
 import json
-import math
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -24,6 +23,9 @@ HERE = Path(__file__).resolve().parent
 INK = "#000000"
 WHITE = "#FFFFFF"
 QLIK_GREEN = "#009845"
+YELLOW = "#FFE14D"
+CLAWD = "#E8784E"
+CREAM = "#FDE8D7"
 
 # Grid: 24 x 24. The tile is 19 x 19 at (1.75, 1.75) with a 1.5 ink stroke.
 # The shadow is the same tile, moved 1.75 right and down. The outer edge of the
@@ -31,7 +33,7 @@ QLIK_GREEN = "#009845"
 TILE = 'x="{x}" y="{x}" width="19" height="19" rx="4"'
 C = 11.25  # center of the tile
 
-Badge = Literal["work", "qlik"]
+Badge = Literal["qlik"]
 Category = Literal["active", "popular"]
 
 
@@ -44,23 +46,24 @@ class Icon:
     glyph: str
     note: str
     badge: Badge | None = None
+    overlay: str = ""
+    accent_color: str | None = None
 
 
 def p(v: float) -> str:
     return f"{round(v, 2):g}"
 
 
-def spark(cx: float, cy: float, long: float, short: float, width: float) -> str:
-    """Eight rays with alternating length: the Claude spark."""
-    parts = []
-    for i in range(8):
-        a = math.radians(i * 45)
-        r = long if i % 2 == 0 else short
-        parts.append(f"M{p(cx)} {p(cy)}L{p(cx + r * math.sin(a))} {p(cy - r * math.cos(a))}")
-    return (
-        f'<path d="{"".join(parts)}" fill="none" stroke="{INK}" '
-        f'stroke-width="{width}" stroke-linecap="round"/>'
-    )
+def pts(points: list[tuple[float, float]]) -> str:
+    return "M" + "L".join(f"{p(x)} {p(y)}" for x, y in points) + "Z"
+
+
+def band_bottom(y: float) -> str:
+    return f"M1.75 {y}H20.75V16.75A4 4 0 0 1 16.75 20.75H5.75A4 4 0 0 1 1.75 16.75Z"
+
+
+def band_top(y: float) -> str:
+    return f"M1.75 {y}V5.75A4 4 0 0 1 5.75 1.75H16.75A4 4 0 0 1 20.75 5.75V{y}Z"
 
 
 def stroke(d: str, width: float = 2.25, color: str = INK, join: str = "round", cap: str = "round") -> str:
@@ -87,7 +90,26 @@ def circle(cx: float, cy: float, r: float, fill: str = INK, outline: float | Non
 
 # --- Glyphs -----------------------------------------------------------------
 
-CLAUDE = spark(C, C, 6.5, 5, 2.4)
+BIG_LEGS = "".join(rect(x, 16.5, 2.25, 4.25, 0) for x in (4.25, 8, 12.25, 16))
+BIG_BOTTOM = shape(band_bottom(16.5), CREAM) + BIG_LEGS + stroke("M1.75 16.5H20.75", 1.5, cap="butt")
+BIG_ARMS = rect(1.75, 9.5, 1.75, 3, 0) + rect(19, 9.5, 1.75, 3, 0)
+
+
+def big_face_glyph(eye_top: float = 6.75, extra: str = "") -> str:
+    eyes = rect(6.75, eye_top, 2.5, 4.5, 0) + rect(13.25, eye_top, 2.5, 4.5, 0)
+    return eyes + BIG_ARMS + extra
+
+
+BIG_TIE = shape(
+    pts([(9.25, 11.75), (13.25, 11.75), (12.5, 13.75), (14.25, 17.75), (11.25, 20.75),
+         (8.25, 17.75), (10, 13.75)]),
+    YELLOW, 1.5,
+)
+BIG_HELMET = (
+    shape(band_top(6.5), QLIK_GREEN)
+    + stroke("M1.75 6.5H20.75", 1.5, cap="butt")
+    + rect(10.25, 1.75, 2, 4.75, 0, WHITE)
+)
 
 COPILOT = "".join([
     rect(4.25, 8.25, 14, 10, 4),                      # head
@@ -98,7 +120,9 @@ COPILOT = "".join([
 ])
 
 GLYPHS: dict[str, str] = {
-    "claude": CLAUDE,
+    "claude": big_face_glyph(),
+    "claude-work": big_face_glyph(5.75, BIG_TIE),
+    "claude-aisdlc": big_face_glyph(9),
     "copilot": COPILOT,
     "codex": "".join([
         circle(11, 10.25, 4),                         # cloud body
@@ -176,8 +200,11 @@ GLYPHS: dict[str, str] = {
         for a in (0, 60, 120)
     ),
     "anthropic": "".join([
-        shape("M3.75 18L7.5 5H10.25L14 18H11.25L8.88 9.75L6.5 18Z"),
-        shape("M11.75 5H14.5L18.25 18H15.5Z"),
+        shape(pts([(3, 18), (6.25, 4.75), (11.5, 4.75), (14.75, 18), (11.75, 18), (8.88, 12.75),
+                   (6, 18)]), CLAWD, 1.5),
+        rect(7.5, 6.75, 1.25, 2.25, 0),
+        rect(9.25, 6.75, 1.25, 2.25, 0),
+        shape(pts([(13.75, 4.75), (16.25, 4.75), (19.5, 18), (17, 18)])),
     ]),
     "grok": "".join([
         f'<circle cx="{C}" cy="{C}" r="5.5" fill="none" stroke="{INK}" stroke-width="2.5"/>',
@@ -233,12 +260,6 @@ GLYPHS: dict[str, str] = {
 }
 
 BADGES: dict[Badge, str] = {
-    # A yellow briefcase sticker in the bottom-right corner.
-    "work": "".join([
-        stroke("M14.75 14V10.75H19.75V14", 1.5, join="miter", cap="butt"),
-        rect(11.75, 14, 11, 8.25, 1.5, "#FFE14D", 1.5),
-        stroke("M11.75 17.75H22.75", 1.5, cap="butt"),
-    ]),
     # A Qlik-green "Q" sticker in the bottom-right corner.
     "qlik": "".join([
         circle(17.5, 17.5, 5.25, QLIK_GREEN, 1.5),
@@ -252,12 +273,15 @@ BADGES: dict[Badge, str] = {
 VARIANT_GLYPH = '<g transform="translate(0.55 0.55) scale(0.78)">{}</g>'
 
 ICONS: list[Icon] = [
-    Icon("claude", "Claude", "active", "#F4845F", GLYPHS["claude"],
-         "Terracotta tile with the eight-ray Claude spark."),
-    Icon("claude-work", "Claude Work", "active", "#F4845F", GLYPHS["claude"],
-         "Claude spark, smaller, with a yellow briefcase sticker.", "work"),
-    Icon("claude-aisdlc", "Claude AI-SDLC", "active", "#F4845F", GLYPHS["claude"],
-         "Claude spark, smaller, with a Qlik-green Q sticker.", "qlik"),
+    Icon("claude", "Claude", "active", CLAWD, GLYPHS["claude"],
+         "Coral Clawd big face tile with ink eyes, arm stubs and four legs on a cream band.",
+         overlay=BIG_BOTTOM),
+    Icon("claude-work", "Claude Work", "active", CLAWD, GLYPHS["claude-work"],
+         "Coral Clawd big face tile with a yellow necktie over the legs.",
+         overlay=BIG_BOTTOM),
+    Icon("claude-aisdlc", "Claude AI-SDLC", "active", CLAWD, GLYPHS["claude-aisdlc"],
+         "Coral Clawd big face tile under a Qlik-green helmet band.",
+         overlay=BIG_HELMET + BIG_BOTTOM, accent_color=QLIK_GREEN),
     Icon("codex", "Codex", "active", "#FFFFFF", GLYPHS["codex"],
          "White tile with an ink cloud that holds a white prompt."),
     Icon("antigravity", "Antigravity", "active", "#00B3FF", GLYPHS["antigravity"],
@@ -290,8 +314,8 @@ ICONS: list[Icon] = [
          "Periwinkle tile with the white four-point Gemini star."),
     Icon("openai", "OpenAI", "popular", "#FFFFFF", GLYPHS["openai"],
          "White tile with three crossed capsules, a simple OpenAI knot."),
-    Icon("anthropic", "Anthropic", "popular", "#F0EEE6", GLYPHS["anthropic"],
-         "Ivory tile with the A and backslash mark."),
+    Icon("anthropic", "Anthropic", "popular", CREAM, GLYPHS["anthropic"],
+         "Cream tile with a chunky coral A with Clawd eyes and an ink backslash."),
     Icon("grok", "Grok", "popular", "#FFFFFF", GLYPHS["grok"],
          "White tile with a ring cut by a diagonal."),
     Icon("ollama", "Ollama", "popular", "#FFFFFF", GLYPHS["ollama"],
@@ -314,15 +338,18 @@ ICONS: list[Icon] = [
 def build_svg(icon: Icon) -> str:
     glyph = VARIANT_GLYPH.format(icon.glyph) if icon.badge else icon.glyph
     badge = BADGES[icon.badge] if icon.badge else ""
+    reoutline = f'<rect {TILE.format(x=1.75)} fill="none" stroke="{INK}" stroke-width="1.5"/>' if icon.overlay else ""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">'
         f'<rect class="shadow" {TILE.format(x=3.5)} fill="{INK}" stroke="{INK}" stroke-width="1.5"/>'
         f'<rect {TILE.format(x=1.75)} fill="{icon.fill}" stroke="{INK}" stroke-width="1.5"/>'
-        f"{glyph}{badge}</svg>\n"
+        f"{icon.overlay}{reoutline}{glyph}{badge}</svg>\n"
     )
 
 
 def accent(icon: Icon) -> str:
+    if icon.accent_color:
+        return icon.accent_color
     return QLIK_GREEN if icon.badge == "qlik" else icon.fill
 
 
