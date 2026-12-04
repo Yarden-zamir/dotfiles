@@ -1,0 +1,257 @@
+{
+  "viewBox": "0 0 24 24",
+  "icons": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "category": "active",
+      "file": "claude.svg",
+      "accentColor": "#F4845F",
+      "tileColor": "#F4845F",
+      "note": "Terracotta tile with the eight-ray Claude spark."
+    },
+    {
+      "id": "claude-work",
+      "name": "Claude Work",
+      "category": "active",
+      "file": "claude-work.svg",
+      "accentColor": "#F4845F",
+      "tileColor": "#F4845F",
+      "note": "Claude spark, smaller, with a yellow briefcase sticker."
+    },
+    {
+      "id": "claude-aisdlc",
+      "name": "Claude AI-SDLC",
+      "category": "active",
+      "file": "claude-aisdlc.svg",
+      "accentColor": "#009845",
+      "tileColor": "#F4845F",
+      "note": "Claude spark, smaller, with a Qlik-green Q sticker."
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "category": "active",
+      "file": "codex.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with an ink cloud that holds a white prompt."
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "category": "active",
+      "file": "antigravity.svg",
+      "accentColor": "#00B3FF",
+      "tileColor": "#00B3FF",
+      "note": "Blue tile with a heavy arch and a floating dot."
+    },
+    {
+      "id": "copilot",
+      "name": "Copilot",
+      "category": "active",
+      "file": "copilot.svg",
+      "accentColor": "#B9A8FF",
+      "tileColor": "#B9A8FF",
+      "note": "Lilac tile with the Copilot head and white goggles."
+    },
+    {
+      "id": "copilot-aisdlc",
+      "name": "Copilot AI-SDLC",
+      "category": "active",
+      "file": "copilot-aisdlc.svg",
+      "accentColor": "#009845",
+      "tileColor": "#B9A8FF",
+      "note": "Copilot head, smaller, with a Qlik-green Q sticker."
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "category": "popular",
+      "file": "opencode.svg",
+      "accentColor": "#FFE14D",
+      "tileColor": "#FFE14D",
+      "note": "Yellow tile with a heavy square O and a white lower half."
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "category": "popular",
+      "file": "cursor.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with an ink cube and a white top face."
+    },
+    {
+      "id": "windsurf",
+      "name": "Windsurf",
+      "category": "popular",
+      "file": "windsurf.svg",
+      "accentColor": "#5EE6C8",
+      "tileColor": "#5EE6C8",
+      "note": "Teal tile with three waves."
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "category": "popular",
+      "file": "cline.svg",
+      "accentColor": "#FFB347",
+      "tileColor": "#FFB347",
+      "note": "Orange tile with a robot head, antenna and ears."
+    },
+    {
+      "id": "roo-code",
+      "name": "Roo Code",
+      "category": "popular",
+      "file": "roo-code.svg",
+      "accentColor": "#FF9EB0",
+      "tileColor": "#FF9EB0",
+      "note": "Pink tile with a kangaroo silhouette."
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "category": "popular",
+      "file": "aider.svg",
+      "accentColor": "#7CFF8A",
+      "tileColor": "#7CFF8A",
+      "note": "Mint tile with a commit node, because Aider commits each change."
+    },
+    {
+      "id": "kiro",
+      "name": "Kiro",
+      "category": "popular",
+      "file": "kiro.svg",
+      "accentColor": "#8B7BFF",
+      "tileColor": "#8B7BFF",
+      "note": "Violet tile with the white Kiro ghost."
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "category": "popular",
+      "file": "pi.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with a heavy pi sign."
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "category": "popular",
+      "file": "goose.svg",
+      "accentColor": "#FFE14D",
+      "tileColor": "#FFE14D",
+      "note": "Yellow tile with a goose head and an orange beak."
+    },
+    {
+      "id": "amp",
+      "name": "Amp",
+      "category": "popular",
+      "file": "amp.svg",
+      "accentColor": "#FF5277",
+      "tileColor": "#FF5277",
+      "note": "Red tile with a lightning bolt."
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "category": "popular",
+      "file": "gemini.svg",
+      "accentColor": "#8AB4F8",
+      "tileColor": "#8AB4F8",
+      "note": "Periwinkle tile with the white four-point Gemini star."
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "category": "popular",
+      "file": "openai.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with three crossed capsules, a simple OpenAI knot."
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "category": "popular",
+      "file": "anthropic.svg",
+      "accentColor": "#F0EEE6",
+      "tileColor": "#F0EEE6",
+      "note": "Ivory tile with the A and backslash mark."
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "category": "popular",
+      "file": "grok.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with a ring cut by a diagonal."
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "category": "popular",
+      "file": "ollama.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White tile with an ink llama head."
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "category": "popular",
+      "file": "openrouter.svg",
+      "accentColor": "#A0A8FF",
+      "tileColor": "#A0A8FF",
+      "note": "Indigo-lilac tile with one route that splits in two."
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "category": "popular",
+      "file": "mistral.svg",
+      "accentColor": "#FF8A3D",
+      "tileColor": "#FF8A3D",
+      "note": "Orange tile with a pixel M."
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "category": "popular",
+      "file": "deepseek.svg",
+      "accentColor": "#6E8BFF",
+      "tileColor": "#6E8BFF",
+      "note": "Blue tile with a white whale."
+    },
+    {
+      "id": "bedrock",
+      "name": "AWS Bedrock",
+      "category": "popular",
+      "file": "bedrock.svg",
+      "accentColor": "#FF9900",
+      "tileColor": "#FF9900",
+      "note": "AWS-orange tile with three stacked strata."
+    },
+    {
+      "id": "vertex",
+      "name": "Google Vertex AI",
+      "category": "popular",
+      "file": "vertex.svg",
+      "accentColor": "#4285F4",
+      "tileColor": "#4285F4",
+      "note": "Google-blue tile with a V and three nodes."
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "category": "popular",
+      "file": "terminal.svg",
+      "accentColor": "#FFFFFF",
+      "tileColor": "#FFFFFF",
+      "note": "White window with an ink title bar and a prompt."
+    }
+  ]
+}

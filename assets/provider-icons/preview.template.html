@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider Icons</title>
+<!-- Generated from preview.template.html by build.py. Edit the template, not preview.html. -->
+<script>
+  try {
+    document.documentElement.dataset.theme =
+      new URLSearchParams(location.search).get("theme") ||
+      localStorage.getItem("provider-icons-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch { document.documentElement.dataset.theme = "light"; }
+</script>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap");
+
+:root, .force-light {
+  color-scheme: light;
+  --canvas: #E4E7FF;   --dots: #00000026;
+  --surface: #FFFFFF;  --raised: #F1F2FF;
+  --ink: #000000;      --muted: #3D3D5C;
+  --border: #000000;   --shadow-ink: #000000;
+  --accent: #6C5CE7;   --accent-fg: #FFFFFF;
+  --select: #FFE14D;   --select-fg: #000000;
+  --row-active: #FFE14D; --row-active-fg: #000000;
+  --green: #7CFF8A;    --yellow: #FFE14D;     --pink: #FF9EB0;
+  --radius: 0.25rem;   --bw: 2px;
+  --shadow: 4px 4px 0 0 var(--shadow-ink);
+  --sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --mono: "JetBrainsMono Nerd Font Mono", "JetBrains Mono", monospace;
+}
+:root[data-theme="dark"], .force-dark {
+  color-scheme: dark;
+  --canvas: #15122B;   --dots: #F3F0FF22;
+  --surface: #262147;  --raised: #1D1938;
+  --ink: #F3F0FF;      --muted: #BDB6E6;
+  --border: #F3F0FF;   --shadow-ink: #B9A8FF;
+  --select: #6C5CE7;   --select-fg: #FFFFFF;
+  --row-active: #6C5CE7; --row-active-fg: #FFFFFF;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body {
+  margin: 0; font: 1rem/1.5 var(--sans); color: var(--ink);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dots) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+code { font-family: var(--mono); font-size: 0.85em; }
+:not(pre) > code {
+  color: var(--select-fg);
+  background: linear-gradient(transparent 35%, var(--select) 35%, var(--select) 88%, transparent 88%);
+  padding: 0 2px;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 6px #FF527766; }
+
+.card {
+  background: var(--surface); border: var(--bw) solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.sticker {
+  display: inline-block; padding: 0 6px; line-height: 1.5; white-space: nowrap;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #000000; background: var(--pink);
+  border: var(--bw) solid var(--shadow-ink); border-radius: 4px;
+  box-shadow: 2px 2px 0 0 var(--shadow-ink);
+  transform: rotate(var(--tilt, -3deg));
+}
+.sticker.ok { background: var(--green); }
+.sticker.wait { background: var(--yellow); }
+.label {
+  text-transform: uppercase; font-weight: 800; font-size: 0.7rem;
+  letter-spacing: 0.06em; color: var(--muted);
+}
+
+.seg {
+  display: inline-flex; overflow: hidden; background: var(--surface);
+  border: var(--bw) solid var(--border); border-radius: var(--radius);
+}
+.seg button {
+  font: inherit; font-weight: 800; padding: 4px 14px; cursor: pointer;
+  border: 0; background: transparent; color: var(--ink);
+}
+.seg button + button { border-left: var(--bw) solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--select); color: var(--select-fg); }
+.seg button:focus-visible { outline-offset: -4px; box-shadow: none; }
+
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px);
+  width: max-content; max-width: 18rem; transform: translateX(-50%);
+  padding: 4px 8px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 120ms;
+  font: 600 0.8rem/1.35 var(--sans); color: var(--ink); background: var(--surface);
+  border: var(--bw) solid var(--border); border-radius: var(--radius);
+  box-shadow: 3px 3px 0 0 var(--shadow-ink);
+}
+[data-tip]:hover::after { opacity: 1; transition-delay: 300ms; }
+[data-tip]:focus-visible::after { opacity: 1; transition-delay: 0ms; }
+
+/* Themed shadow: an inline SVG can recolor its shadow through the "shadow" class. */
+.themed-shadow .shadow { fill: var(--shadow-ink); stroke: var(--shadow-ink); }
+
+main { max-width: 74rem; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 28px; }
+header.card { padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 40rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.control { display: grid; gap: 4px; }
+section > h2 { font-size: 1.5rem; margin: 0 0 4px; }
+section > p { margin: 0 0 14px; color: var(--muted); }
+
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.icon-card { padding: 12px; display: grid; gap: 10px; }
+.icon-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.icon-head h3 { font-size: 1.05rem; }
+.icon-note { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+.bands { display: grid; gap: 6px; }
+.band {
+  display: flex; align-items: flex-end; gap: 14px; padding: 8px 10px;
+  border: var(--bw) solid var(--border); border-radius: var(--radius);
+}
+.band.on-surface { background: var(--surface); }
+.band.on-canvas { background: var(--canvas); }
+.band .tag { margin-left: auto; align-self: center; }
+.size { display: grid; justify-items: center; gap: 2px; }
+.size span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+.size svg { display: block; }
+
+/* Mock T3 sidebar and model picker. */
+.mocks { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.mock {
+  padding: 12px; display: grid; gap: 12px; color: var(--ink);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dots) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+  border: var(--bw) solid var(--border); border-radius: var(--radius);
+}
+.sidebar {
+  background: var(--raised); border: var(--bw) solid var(--border); border-radius: var(--radius);
+  padding: 6px; display: grid; gap: 2px;
+}
+.row {
+  display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 4px;
+  font-weight: 600; font-size: 0.9rem;
+}
+.row.active { background: var(--row-active); color: var(--row-active-fg); }
+.row .meta { margin-left: auto; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.row.active .meta { color: inherit; }
+.picker {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 6px;
+  background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--radius);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px;
+  font-size: 0.8rem; font-weight: 700; border: var(--bw) solid transparent;
+}
+.chip.active { background: var(--row-active); color: var(--row-active-fg); border-color: var(--border); }
+.row svg, .chip svg { flex: none; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <header class="card">
+    <div>
+      <h1>Provider icons</h1>
+      <p>tick3d tiles for T3 Code providers and popular AI harnesses. Each icon shows at 16, 20, 24 and 48 px, on the surface and on the canvas.</p>
+    </div>
+    <div class="controls">
+      <div class="control">
+        <span class="label">Theme</span>
+        <div class="seg" role="group" aria-label="Theme" id="theme-seg">
+          <button type="button" data-value="light" data-tip="Light surfaces #FFFFFF and #E4E7FF">Light</button>
+          <button type="button" data-value="dark" data-tip="Dark surfaces #262147 and #15122B">Dark</button>
+        </div>
+      </div>
+      <div class="control">
+        <span class="label">Shadow</span>
+        <div class="seg" role="group" aria-label="Shadow" id="shadow-seg">
+          <button type="button" data-value="file" data-tip="The look of the SVG file, for example in an img tag">File</button>
+          <button type="button" data-value="themed" data-tip="Inline SVG with the .shadow class set to the theme shadow colour">Themed</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2>T3 sidebar and model picker</h2>
+    <p>The seven active providers together, at 20 px in the sidebar and 16 px in the picker. Light and dark are both always visible here.</p>
+    <div class="mocks" id="mocks"></div>
+  </section>
+
+  <section>
+    <h2>Your T3 providers</h2>
+    <p>The seven provider instances in T3 Code. A sticker in the bottom-right corner marks a variant: yellow briefcase for work, green Q for Qlik AI-SDLC.</p>
+    <div class="grid" id="active"></div>
+  </section>
+
+  <section>
+    <h2>Popular harnesses and providers</h2>
+    <p>Other agents, editors and model hosts in the same style.</p>
+    <div class="grid" id="popular"></div>
+  </section>
+</main>
+
+<script>
+const ICONS = /*ICONS*/null;
+const SVGS = /*SVGS*/null;
+const SIZES = [16, 20, 24, 48];
+
+function icon(id, size) {
+  const holder = document.createElement("template");
+  holder.innerHTML = SVGS[id];
+  const svg = holder.content.firstElementChild;
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("aria-hidden", "true");
+  return svg;
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function band(id, where) {
+  const b = el("div", "band on-" + where);
+  for (const size of SIZES) {
+    const s = el("div", "size");
+    s.append(icon(id, size), el("span", null, size));
+    b.append(s);
+  }
+  b.append(el("span", "label tag", where));
+  return b;
+}
+
+const TILTS = ["-3deg", "2deg", "-1.5deg", "3deg"];
+ICONS.forEach((info, n) => {
+  const card = el("article", "card icon-card");
+  const head = el("div", "icon-head");
+  const title = el("div");
+  title.append(el("h3", null, info.name), el("code", null, info.id + ".svg"));
+  const sticker = el("span", "sticker " + (info.category === "active" ? "ok" : "wait"), info.category);
+  sticker.style.setProperty("--tilt", TILTS[n % TILTS.length]);
+  head.append(title, sticker);
+  const bands = el("div", "bands");
+  bands.append(band(info.id, "surface"), band(info.id, "canvas"));
+  card.append(head, bands, el("p", "icon-note", info.note + " Tile " + info.fill + "."));
+  document.getElementById(info.category).append(card);
+});
+
+const ACTIVE = ICONS.filter((i) => i.category === "active");
+const MODELS = {
+  "claude": "opus", "claude-work": "opus", "claude-aisdlc": "sonnet", "codex": "gpt",
+  "antigravity": "gemini", "copilot": "gpt", "copilot-aisdlc": "claude",
+};
+for (const theme of ["light", "dark"]) {
+  const mock = el("div", "mock force-" + theme);
+  mock.append(el("span", "label", theme + " · sidebar 20 px"));
+  const sidebar = el("div", "sidebar");
+  ACTIVE.forEach((info, n) => {
+    const row = el("div", "row" + (n === 1 ? " active" : ""));
+    row.tabIndex = 0;
+    row.dataset.tip = info.name + " provider instance";
+    row.append(icon(info.id, 20), el("span", null, info.name), el("span", "meta", MODELS[info.id]));
+    sidebar.append(row);
+  });
+  mock.append(sidebar, el("span", "label", theme + " · picker 16 px"));
+  const picker = el("div", "picker");
+  ACTIVE.forEach((info, n) => {
+    const chip = el("span", "chip" + (n === 2 ? " active" : ""));
+    chip.append(icon(info.id, 16), el("span", null, info.name));
+    picker.append(chip);
+  });
+  mock.append(picker);
+  document.getElementById("mocks").append(mock);
+}
+
+function segment(id, current, apply) {
+  const seg = document.getElementById(id);
+  const set = (value) => {
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+    apply(value);
+  };
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) set(b.dataset.value);
+  });
+  set(current);
+}
+
+segment("theme-seg", document.documentElement.dataset.theme, (value) => {
+  document.documentElement.dataset.theme = value;
+  try { localStorage.setItem("provider-icons-theme", value); } catch {}
+});
+segment("shadow-seg", "file", (value) => {
+  document.body.classList.toggle("themed-shadow", value === "themed");
+});
+</script>
+</body>
+</html>
