@@ -1,0 +1,189 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Store, list, and load sops+age secrets across dotfiles overlay categories."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import shlex
+import subprocess
+import sys
+
+HOME = pathlib.Path.home()
+BIN_DIR = pathlib.Path(__file__).resolve().parent
+SYNC_SECRETS = BIN_DIR / "sync-secrets"
+SECRETS_DIR = HOME / ".config" / "secrets"
+GITHUB_DIR = HOME / "Github"
+DEFAULT_AGE_KEY = HOME / ".config" / "sops" / "age" / "keys.txt"
+KEY_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):")
+
+
+def discover_categories() -> dict[str, pathlib.Path]:
+    categories: dict[str, pathlib.Path] = {}
+    for secrets_dir in sorted(GITHUB_DIR.glob("dotfiles-*/main/secrets")):
+        if not secrets_dir.is_dir():
+            continue
+        for src in sorted(secrets_dir.glob("*.enc.yaml")):
+            cat = src.name.removesuffix(".enc.yaml")
+            if cat in categories:
+                raise SystemExit(f"duplicate secret category {cat!r}: {categories[cat]} and {src}")
+            categories[cat] = src
+    return categories
+
+
+def resolve_category(categories: dict[str, pathlib.Path], name: str) -> pathlib.Path:
+    if name not in categories:
+        available = ", ".join(sorted(categories)) or "(none)"
+        raise SystemExit(f"unknown category {name!r}; available: {available}")
+    return categories[name]
+
+
+def is_shell_identifier(name: str) -> bool:
+    return bool(name) and (name[0].isalpha() or name[0] == "_") and all(c.isalnum() or c == "_" for c in name)
+
+
+def list_keys(enc_yaml: pathlib.Path) -> list[str]:
+    keys: list[str] = []
+    for line in enc_yaml.read_text(encoding="utf-8").splitlines():
+        if line == "sops:":
+            break
+        match = KEY_LINE.match(line)
+        if match:
+            keys.append(match.group(1))
+    return sorted(keys)
+
+
+def load_category_env(category: str, categories: dict[str, pathlib.Path]) -> dict[str, str]:
+    resolve_category(categories, category)
+    cache_file = SECRETS_DIR / f"{category}.zsh"
+    if not cache_file.is_file():
+        subprocess.run([str(SYNC_SECRETS)], check=True, stdout=subprocess.DEVNULL)
+    if not cache_file.is_file():
+        raise SystemExit(f"missing {cache_file} after running {SYNC_SECRETS}")
+
+    tokens = shlex.split(cache_file.read_text(encoding="utf-8"), comments=True)
+    values: dict[str, str] = {}
+    i = 0
+    while i < len(tokens):
+        if tokens[i] != "export" or i + 1 >= len(tokens) or "=" not in tokens[i + 1]:
+            raise SystemExit(f"unexpected entry in {cache_file}; re-run {SYNC_SECRETS}")
+        key, val = tokens[i + 1].split("=", 1)
+        values[key] = val
+        i += 2
+    return values
+
+
+def cmd_list(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> int:
+    if args.category:
+        src = resolve_category(categories, args.category)
+        for key in list_keys(src):
+            print(key)
+        return 0
+    if not categories:
+        print("no secret categories found under ~/Github/dotfiles-*/main/secrets/*.enc.yaml", file=sys.stderr)
+        return 1
+    for cat, src in sorted(categories.items()):
+        print(f"{cat}:")
+        for key in list_keys(src):
+            print(f"  {key}")
+    return 0
+
+
+def cmd_get(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> int:
+    values = load_category_env(args.category, categories)
+    if args.name not in values:
+        raise SystemExit(f"{args.name} not found in category {args.category!r}")
+    sys.stdout.write(values[args.name])
+    return 0
+
+
+def cmd_run(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> int:
+    command = list(args.command)
+    if command and command[0] == "--":
+        command = command[1:]
+    if not command:
+        raise SystemExit("usage: vault run <category> [--] <command> [args...]")
+    env = os.environ.copy()
+    env.update(load_category_env(args.category, categories))
+    os.execvpe(command[0], command, env)
+
+
+def cmd_set(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> int:
+    if not is_shell_identifier(args.name):
+        raise SystemExit(f"NAME must be a shell identifier: {args.name!r}")
+    target = resolve_category(categories, args.category)
+    if sys.stdin.isatty():
+        raise SystemExit(f"pipe the value on stdin, e.g.: pbpaste | {sys.argv[0]} set {args.category} {args.name}")
+    value = sys.stdin.read().removesuffix("\n")
+    if not value:
+        raise SystemExit("empty value on stdin")
+
+    env = os.environ.copy()
+    env.setdefault("SOPS_AGE_KEY_FILE", str(DEFAULT_AGE_KEY))
+    subprocess.run(
+        ["sops", "set", "--value-stdin", str(target), f'["{args.name}"]'],
+        input=json.dumps(value),
+        text=True,
+        cwd=str(target.parent.parent),
+        env=env,
+        check=True,
+    )
+    subprocess.run([str(SYNC_SECRETS)], check=True, stdout=subprocess.DEVNULL)
+    overlay_root = target.parent.parent
+    rel_target = target.relative_to(HOME)
+    print(f"set {args.name} in ~/{rel_target} and synced ~/.config/secrets/{args.category}.zsh")
+    print(f'commit: git -C "{overlay_root}" add secrets/ && git -C "{overlay_root}" commit -m "feat: add {args.name}"')
+    return 0
+
+
+def cmd_sync(_args: argparse.Namespace, _categories: dict[str, pathlib.Path]) -> int:
+    subprocess.run([str(SYNC_SECRETS)], check=True)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="vault",
+        description="Manage sops+age secrets across dotfiles overlay categories.",
+    )
+    sub = parser.add_subparsers(dest="subcmd", required=True)
+
+    p_list = sub.add_parser("list", help="List categories and key names without decrypting")
+    p_list.add_argument("category", nargs="?", help="Optional category name")
+    p_list.set_defaults(func=cmd_list)
+
+    p_get = sub.add_parser("get", help="Write one secret value to stdout (for piping to stdin)")
+    p_get.add_argument("category", help="Category name (from `vault list`)")
+    p_get.add_argument("name", help="Secret key name")
+    p_get.set_defaults(func=cmd_get)
+
+    p_run = sub.add_parser("run", help="Run a command with one category loaded in its env only")
+    p_run.add_argument("category", help="Category name (from `vault list`)")
+    p_run.add_argument("command", nargs=argparse.REMAINDER, help="Command and arguments")
+    p_run.set_defaults(func=cmd_run)
+
+    p_set = sub.add_parser("set", help="Store or rotate a secret from stdin and re-sync")
+    p_set.add_argument("category", help="Category name (from `vault list`)")
+    p_set.add_argument("name", help="Shell identifier key name")
+    p_set.set_defaults(func=cmd_set)
+
+    p_sync = sub.add_parser("sync", help="Re-decrypt all overlays into ~/.config/secrets/*.zsh")
+    p_sync.set_defaults(func=cmd_sync)
+
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    categories = discover_categories()
+    return args.func(args, categories)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
