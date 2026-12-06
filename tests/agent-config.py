@@ -22,6 +22,10 @@ AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 
 SETTINGS_PARITY_IGNORE = {"apiKeyHelper", "model"}
 ENV_PARITY_IGNORE_PREFIXES = ("ANTHROPIC_",)
+# The claude-proxy installer writes the local proxy client key as `x-api-key: ...` here, so that
+# Claude Code keeps the claude.ai login (claude-proxy PR #6). The key only opens the local proxy.
+# Revisit if this header ever carries an upstream key.
+SECRET_ENV_ALLOWED = {"ANTHROPIC_CUSTOM_HEADERS"}
 SECRET_ENV_SUBSTRINGS = ("x-api-key", "sk-", "ghp_", "gho_", "xoxb-", "xoxp-")
 
 
@@ -158,6 +162,8 @@ def check_settings_and_mcps(errors: list[str]) -> None:
     for label, cfg in (("claude", p), ("claude-work", w)):
         env = cfg.get("env", {})
         for k, v in env.items():
+            if k in SECRET_ENV_ALLOWED:
+                continue
             lowered = f"{k}={v}".lower()
             for needle in SECRET_ENV_SUBSTRINGS:
                 if needle in lowered:
