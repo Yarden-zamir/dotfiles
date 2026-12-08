@@ -4,8 +4,7 @@ auto_sync = true
 ## zshenv/init/atuin.secret.zsh, which git ignores (fork setting).
 sync_address = "https://atuin.yarden-zamir.com"
 extra_headers_env = { "CF-Access-Client-Id" = "ATUIN_CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "ATUIN_CF_ACCESS_CLIENT_SECRET" }
-## Sync agent threads to every machine, but keep shell history on the machine that ran it (fork setting).
-sync_skip_stores = ["history"]
+## Sync shell history and agent threads to every machine. History syncs end-to-end encrypted with the atuin key.
 ## One sync page of agent threads can be several MB, which takes over the default 30 s on a slow uplink.
 network_timeout = 300
 update_check = false
