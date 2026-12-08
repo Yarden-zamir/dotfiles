@@ -1,0 +1,45 @@
+---
+name: writing
+description: How to write text for people - answers, explanations, PR descriptions, commit bodies, tickets, Slack and email drafts, reports, docs and code comments. Use before you write or edit any text that a person reads.
+---
+
+# Writing
+
+## Style (rough ASD-STE100)
+
+- Use at most about 20 words for each instruction sentence, and about 25 for each description sentence.
+- Write steps as commands, one instruction for each sentence. Put the condition before the command.
+- Use simple tenses only: no present perfect, no -ing verbs, no should, would, may or might.
+- Use active voice. Use one word for one meaning. Do not use contractions.
+- Keep articles and "that". Do not use filler words (simply, robust, seamlessly, leverage).
+- Keep code and identifiers exact.
+- Use plain words. Use technical terms only when the reader uses them too.
+
+## Shapes
+
+**Answer.** Answer the literal question first, in at most 3 sentences. Put detail after it.
+
+**Explain a change.** Write the behavior before, the behavior after, and what the reader does differently. Put the mechanism last.
+
+**PR description.**
+- Why: at most 2 sentences.
+- What changes: at most 5 bullets, in the user's words.
+- How I tested: commands and results, folded in `<details>`.
+- For a visual change, add images (see the `gh-pr-images` skill).
+
+**Ticket.** Goal, Done when, Links. Keep it short. Use the team's labels and fields.
+
+**Message to a person (Slack, email, PR comment).**
+- Prepend 🤖 when the text does not go through the user.
+- Write the shortest version that still works. The reader asks for more if needed.
+- Do not include a claim that you did not verify.
+- In shared commands, use the short `sde` CLI form, not raw kubectl or scripts.
+
+**Report of results.**
+- Mark each claim as verified (give the command or link) or inferred.
+- Before a negative claim ("nothing failed"), confirm that the query finished. Say how many items you checked.
+- Add a folded "How to reproduce" section with the exact commands.
+
+## References
+
+Give every PR, ticket, issue, run or commit id a link plus its title or a short description.
