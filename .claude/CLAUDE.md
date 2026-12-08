@@ -76,3 +76,4 @@ T3 Code:
 - Give each domain one agent with a queue of its features; do not run parallel agents on features that touch the same files.
 - Use Claude for creative problem solving, writing, and design.
 - In every delegation brief, tell the subagent to start only its final message with `FINAL REPORT`; treat any other output as interim.
+When asking the user to do something, where applicable wait/poll for the resulting state change instead of waiting for them to tell you. In a token efficient way.
