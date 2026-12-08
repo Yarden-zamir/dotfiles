@@ -1,0 +1,60 @@
+#!/bin/bash
+# Blocks python, python3, pip and pip3 when a coding agent runs them as its own command.
+# Everything else passes through to the next interpreter on PATH: scripts, Makefiles,
+# justfiles, uv (its interpreter probes set UV), editors, shebang scripts.
+# Limit: an agent command is detected by its process tree (python -> shell -> agent
+# harness in HARNESSES). Revisit when a new harness runs commands, or one runs them through node.
+# Bypass: ALLOW_SYSTEM_PYTHON=1.
+set -u
+name=${0##*/}
+self_dir=$(cd "${0%/*}" && pwd -P)
+
+real=""
+IFS=: read -r -a path_dirs <<< "$PATH"
+for d in "${path_dirs[@]}"; do
+  [[ -n $d && -x $d/$name && ! -d $d/$name ]] || continue
+  [[ $(cd "$d" 2>/dev/null && pwd -P) == "$self_dir" ]] && continue
+  real=$d/$name
+  break
+done
+[[ -n $real ]] || { echo "$name: no $name on PATH after $self_dir" >&2; exit 127; }
+
+comm_of() { local c; c=$(ps -o comm= -p "$1" 2>/dev/null); c=${c##*/}; echo "${c#-}"; }
+
+agent_command() {
+  [[ ${ALLOW_SYSTEM_PYTHON:-} == 1 || -n ${UV:-} ]] && return 1
+  case $(comm_of "$PPID") in bash|zsh|sh|dash|fish|ksh) ;; *) return 1 ;; esac
+  local gp; gp=$(ps -o ppid= -p "$PPID" 2>/dev/null | tr -d ' ')
+  case $(comm_of "$gp") in
+    claude|codex|opencode|copilot|gemini|agy|antigravity|cursor-agent|kiro|kiro-cli|pi|amp|grok|vibe|hermes) return 0 ;;
+  esac
+  return 1
+}
+
+# Version and help checks, and executable scripts with a python shebang, stay allowed.
+allowed_args() {
+  case $name in pip|pip3) return 1 ;; esac
+  while (($#)); do
+    case $1 in
+      -V|--version|-h|--help) return 0 ;;
+      -W|-X) shift ;;
+      -c|-m|-) return 1 ;;
+      --) shift; break ;;
+      -*) ;;
+      *) break ;;
+    esac
+    shift
+  done
+  (($#)) || return 1
+  [[ -f $1 && -x $1 ]] && head -n 1 "$1" 2>/dev/null | grep -q '^#!.*python'
+}
+
+if agent_command && ! allowed_args "$@"; then
+  case $name in
+    pip|pip3) hint="uv add <pkg> (project), uv run --with <pkg> (one run), uv tool install <pkg> (CLI), uv pip install (existing venv)" ;;
+    *) hint="uv run - <<'PY' (stdin), uv run python -c '...', uv run -m <module>, uv run script.py, uv run python -I - (isolated)" ;;
+  esac
+  echo "$name is blocked for agents. Use: $hint. See the uv-python skill. Bypass: ALLOW_SYSTEM_PYTHON=1." >&2
+  exit 2
+fi
+exec "$real" "$@"
