@@ -122,7 +122,9 @@ the `main/` checkout into `$HOME`;
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches,
 herdr sockets and logs) out of git. Private overlays (`~/Github/dotfiles-*/main`)
-are auto-sourced by the shell loaders; run `make sync` to decrypt
+are auto-sourced by the shell loaders, and `make stow-adopt` also links each
+overlay's `home/` folder into `$HOME`. The `dotfiles` skill says which repo a
+file belongs in; run `make sync` to decrypt
 `sops`+`age` secrets (needs `sops >= 3.12` and `age >= 1.3.0`) into
 `~/.config/secrets/*.zsh` (`0600`) and wire shared skills, global agent
 prompts, and AI-SDLC Copilot hooks across harnesses. Run `make check` to verify

@@ -286,8 +286,33 @@ def check_shell_and_stow(errors: list[str]) -> None:
         fail(errors, f"make stow-adopt-dry-run failed (rc={res_stow.returncode}): {res_stow.stderr.strip()}")
 
 
+# Markers of work-only content. Such files belong in ~/Github/dotfiles-qlik, not in this public repo.
+# Revisit the list when a new employer, domain or private service appears.
+# Built from parts so this file does not match itself.
+WORK_MARKERS = ("qlik" + "tech", "@qlik" + ".com")
+
+
+def check_no_work_content(errors: list[str]) -> None:
+    listed = subprocess.run(
+        ["git", "-C", str(DOTFILES), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        capture_output=True, check=True,
+    ).stdout.decode().split("\0")
+    for name in filter(None, listed):
+        path = DOTFILES / name
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8").lower()
+        except (UnicodeDecodeError, OSError):
+            continue
+        found = [marker for marker in WORK_MARKERS if marker in text]
+        if found:
+            fail(errors, f"Work content {found} in public dotfiles file {name}: move it to ~/Github/dotfiles-qlik/main")
+
+
 def main() -> int:
     errors: list[str] = []
+    check_no_work_content(errors)
     check_unfolded_dirs(errors)
     check_base_prompts(errors)
     check_skills(errors)
