@@ -23,6 +23,7 @@
     "gamemode",
     "Gameplay",
     "hackernews",
+    "implicits",
     "isin",
     "iterrows",
     "lakehouse",
@@ -385,4 +386,5 @@
   "chat.tools.terminal.autoApprove": {
     "sde": true
   },
+  "security.promptForLocalFileProtocolHandling": false,
 }
