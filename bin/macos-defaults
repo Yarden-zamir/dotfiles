@@ -1,0 +1,91 @@
+#!/bin/bash
+# Apply Yarden's macOS settings, or check them with --check (prints each setting that differs, exits 1 if any).
+# Captured from the old Mac on 2026-12-08.
+# Limits: Dock apps, the 81 system keyboard shortcuts (com.apple.symbolichotkeys) and default apps
+# are not covered; set them by hand. Revisit when one of those changes often enough to automate.
+set -u
+
+# domain | key | type | value   (type is a `defaults write` flag; bools read back as 1 or 0)
+SETTINGS=(
+  "NSGlobalDomain|KeyRepeat|-int|2"
+  "NSGlobalDomain|InitialKeyRepeat|-int|15"
+  "NSGlobalDomain|ApplePressAndHoldEnabled|-bool|false"
+  "NSGlobalDomain|AppleShowAllExtensions|-bool|true"
+  "NSGlobalDomain|NSAutomaticSpellingCorrectionEnabled|-bool|false"
+  "NSGlobalDomain|AppleKeyboardUIMode|-int|3"
+  "NSGlobalDomain|com.apple.keyboard.fnState|-bool|true"
+  "NSGlobalDomain|AppleShowScrollBars|-string|WhenScrolling"
+  "NSGlobalDomain|NSTableViewDefaultSizeMode|-int|2"
+  "NSGlobalDomain|com.apple.mouse.scaling|-float|3"
+  "NSGlobalDomain|com.apple.trackpad.scaling|-float|0.875"
+  "com.apple.dock|autohide|-bool|false"
+  "com.apple.dock|tilesize|-int|56"
+  "com.apple.dock|show-recents|-bool|false"
+  # Hot corners: 2 Mission Control, 3 app windows, 4 desktop.
+  "com.apple.dock|wvous-tl-corner|-int|2"
+  "com.apple.dock|wvous-tr-corner|-int|3"
+  "com.apple.dock|wvous-bl-corner|-int|4"
+  "com.apple.dock|wvous-br-corner|-int|3"
+  "com.apple.finder|ShowPathbar|-bool|true"
+  "com.apple.finder|ShowStatusBar|-bool|true"
+  "com.apple.finder|FXPreferredViewStyle|-string|Nlsv"
+  "com.apple.finder|FXDefaultSearchScope|-string|SCsp"
+  "com.apple.finder|NewWindowTarget|-string|PfHm"
+  "com.apple.screencapture|location|-string|~/Documents/screenshots"
+  "com.apple.AppleMultitouchTrackpad|Clicking|-bool|true"
+  "com.apple.driver.AppleBluetoothMultitouch.trackpad|Clicking|-bool|true"
+  "com.apple.WindowManager|EnableTiledWindowMargins|-bool|false"
+)
+
+# Menu shortcuts per app: "Menu item=key" (@ is Command, $ is Shift).
+CHROME_KEYS=("Group Tab=@g" "New Tab to the Right=@t" "Search Tabs...=@\$p")
+CHROME_APPS=(com.google.Chrome.canary com.google.Chrome)
+
+expected() { # Normalize a value to what `defaults read` prints.
+  case "$1" in
+    -bool) [[ $2 == true ]] && echo 1 || echo 0 ;;
+    *) echo "$2" ;;
+  esac
+}
+
+check=0
+[[ ${1-} == --check ]] && check=1
+diffs=0
+
+for entry in "${SETTINGS[@]}"; do
+  IFS='|' read -r domain key type value <<< "$entry"
+  want=$(expected "$type" "$value")
+  have=$(defaults read "$domain" "$key" 2>/dev/null || echo "<unset>")
+  [[ $type == -float ]] && have=$(awk -v v="$have" 'BEGIN { print v + 0 }') && want=$(awk -v v="$want" 'BEGIN { print v + 0 }')
+  [[ $have == "$want" ]] && continue
+  if ((check)); then
+    echo "differs: $domain $key is $have, wants $want"
+    diffs=1
+  else
+    defaults write "$domain" "$key" "$type" "$value"
+    echo "set: $domain $key = $value"
+  fi
+done
+
+for app in "${CHROME_APPS[@]}"; do
+  for pair in "${CHROME_KEYS[@]}"; do
+    item=${pair%%=*} key=${pair#*=}
+    have=$(defaults read "$app" NSUserKeyEquivalents 2>/dev/null | grep -F "\"$item\" = \"$key\"")
+    [[ -n $have ]] && continue
+    if ((check)); then
+      echo "differs: $app shortcut $item"
+      diffs=1
+    else
+      defaults write "$app" NSUserKeyEquivalents -dict-add "$item" "$key"
+      echo "set: $app shortcut $item = $key"
+    fi
+  done
+done
+
+if ((check)); then
+  exit "$diffs"
+fi
+mkdir -p "$HOME/Documents/screenshots"
+defaults -currentHost write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
+killall Dock Finder SystemUIServer 2>/dev/null || true
+echo "Done. Log out and in for keyboard repeat and trackpad changes."
