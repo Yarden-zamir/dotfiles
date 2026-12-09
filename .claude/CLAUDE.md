@@ -72,6 +72,7 @@ Specs:
 - When a repo has specs, a change is not done until the `specs` skill is followed.
 
 T3 Code:
+- T3 Code is my only agent surface and terminal (no claude.ai app, herdr, or tmux); prefer tools and workflows that fit inside T3 Code.
 - For content hard to read as plain text (complex ideas, news summaries, tables, comparisons), you can build a quick HTML page and show it in T3 preview; keep any shown page updated as the conversation continues.
 - Give each domain one agent with a queue of its features; do not run parallel agents on features that touch the same files.
 - Use Claude for creative problem solving, writing, and design.

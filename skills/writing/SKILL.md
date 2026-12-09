@@ -22,12 +22,18 @@ description: How to write text for people - answers, explanations, PR descriptio
 **Explain a change.** Write the behavior before, the behavior after, and what the reader does differently. Put the mechanism last.
 
 **PR description.**
+- Frame new functionality as a new feature, even when it replaces an unreleased or rejected attempt. Put earlier attempts and differences in one folded `<details>` section.
 - Why: at most 2 sentences.
-- What changes: at most 5 bullets, in the user's words.
+- What changes: at most 5 one-fact bullets, in the user's words.
 - How I tested: commands and results, folded in `<details>`.
+- Fold long or rarely needed details (rule order, edge cases). Prune stale text and obvious caveats on each update.
 - For a visual change, add images (see the `gh-pr-images` skill).
 
-**Ticket.** Goal, Done when, Links. Keep it short. Use the team's labels and fields.
+**Ticket.**
+- State the goal and its "so that" reason directly. Do not open with "As a <persona>, I want".
+- Frame new functionality as a new feature. Fold earlier attempts and long details in `<details>`.
+- Keep it short: Goal, Done when, Links. Use the team's labels and fields.
+- When you rewrite an existing ticket, keep the original text unchanged in a folded `<details>` section at the bottom (on Jira, fetch the original HTML first and update with `contentFormat: html`).
 
 **Message to a person (Slack, email, PR comment).**
 - Prepend 🤖 when the text does not go through the user.
