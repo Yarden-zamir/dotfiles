@@ -68,8 +68,9 @@ Replies and accountability:
 - Never give time estimates (hours, days, weeks); describe scope, risk, and dependencies instead.
 - Confirm with me before substituting, weakening, or reinterpreting any requirement that cannot be satisfied as written.
 
-Specs:
+Specs and docs:
 - When a repo has specs, a change is not done until the `specs` skill is followed.
+- Keep all repo docs (`README`, `docs/`, `AGENTS.md`, skills, examples, and site pages) up to date in the same change whenever behavior, APIs, CLI, config, UI, or architecture changes; never leave stale docs behind.
 
 T3 Code:
 - T3 Code is my only agent surface and terminal (no claude.ai app, herdr, or tmux); prefer tools and workflows that fit inside T3 Code.
