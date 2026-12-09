@@ -14,15 +14,15 @@ This skill is the standard for every web UI that the user owns and that has no d
 its own: kitshn, tick3d, mockups, reports and one-off pages. Follow every rule and use the
 standard components below. Do not invent a second version of a component.
 
-Finished UIs in this style: the kitshn map at https://kit.yarden-zamir.com and the T3 machine map
+Finished UIs in this style: the kitshn map at https://kitshn.yarden-zamir.com and the T3 machine map
 mockup at https://t3-map-mockup.yarden-zamir.com (both behind Cloudflare Access).
 
-The kitshn style guide at https://kit.yarden-zamir.com/neo-brutalism shows every kitshn primitive,
+The kitshn style guide at https://kitshn.yarden-zamir.com/neo-brutalism shows every kitshn primitive,
 drawn by its real component: toast, card, circle with head, stack, tray card, badge, Access row,
 the big red button, the pause banner, notification and Inbox rows. When a page needs one of these,
 copy its look from that page and its component in `packages/edge/src/ui` of Yarden-zamir/kitshn.
 The page also lists where kitshn still differs from this skill. Its sibling page,
-https://kit.yarden-zamir.com/concepts, explains kitshn's ideas (cards, circles, shares, members and the rest).
+https://kitshn.yarden-zamir.com/concepts, explains kitshn's ideas (cards, circles, shares, members and the rest).
 
 ## When not to use
 
