@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import shutil
 import sys
 
 HOME = pathlib.Path.home()
@@ -17,6 +18,7 @@ CLAUDE_MD = DOTFILES / ".claude" / "CLAUDE.md"
 KEYBINDINGS = DOTFILES / ".claude" / "keybindings.json"
 T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
 AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
+PI_AGENT = HOME / ".pi" / "agent"
 
 SKILL_TARGET_DIRS = [
     HOME / ".agents" / "skills",
@@ -88,6 +90,30 @@ def sync_global_prompts() -> None:
             if cfg.is_dir():
                 ensure_symlink(cfg / "GEMINI.md", HOME / ".gemini" / "config" / "GEMINI.md")
                 ensure_symlink(cfg / "skills", HOME / ".gemini" / "config" / "skills")
+    if PI_AGENT.is_dir() or shutil.which("pi"):
+        PI_AGENT.mkdir(parents=True, exist_ok=True)
+        ensure_symlink(PI_AGENT / "AGENTS.md", CLAUDE_MD)
+        sync_pi_skills()
+
+
+def sync_pi_skills() -> None:
+    """Pi reads ~/.agents/skills itself; add the claude.ai synced skills, which live only in ~/.claude/skills.
+
+    Pi writes its own keys (lastChangelogVersion) to settings.json, so merge one key instead of linking the file.
+    """
+    synced = HOME / ".claude" / "skills" / "synced"
+    if not synced.is_dir():
+        return
+    settings_path = PI_AGENT / "settings.json"
+    settings = json.loads(settings_path.read_text()) if settings_path.is_file() else {}
+    skills = settings.get("skills", [])
+    if not isinstance(skills, list):
+        raise RuntimeError(f"{settings_path}: skills must be a list of paths")
+    if str(synced) in skills:
+        return
+    settings["skills"] = [*skills, str(synced)]
+    settings_path.write_text(json.dumps(settings, indent=2) + "\n")
+    print(f"added {synced} to {settings_path} skills")
 
 
 def sync_aisdlc_copilot() -> None:

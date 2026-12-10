@@ -152,8 +152,12 @@ Run `pwsh -NoProfile -File windows/test-install.ps1` to check settings preservat
 ## Also here
 
 - [`.claude/`](.claude) and [`skills/`](skills): shared base instructions
-  ([`CLAUDE.md`](.claude/CLAUDE.md), linked into Codex, Antigravity, and
-  Copilot CLI), shared base skills, and Claude Code keybindings.
+  ([`CLAUDE.md`](.claude/CLAUDE.md), linked into Codex, Antigravity,
+  Copilot CLI and Pi), shared base skills, and Claude Code keybindings.
+- [`.pi/agent/mcp.json`](.pi/agent/mcp.json): Pi's MCP servers (no tokens).
+  `make sync` links the base prompt into `~/.pi/agent/AGENTS.md` and adds the
+  claude.ai synced skills to Pi's `skills` setting. Pi reads `~/.agents/skills`
+  itself. Each machine signs in once with `pi /login` and `pi mcp login <server>`.
 - [`.config/navgator`](.config/navgator),
   [`.config/sessiongator`](.config/sessiongator): tool configs.
 - [`raycast/`](raycast): [Raycast script commands](https://github.com/raycast/script-commands)

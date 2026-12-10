@@ -37,3 +37,6 @@
 /.config/herdr/sessions/
 /.config/herdr/*.log
 /.config/herdr/*.sock
+# Pi: only mcp.json is config; auth.json and mcp-auth.json hold machine-bound tokens.
+.pi/agent/*
+!.pi/agent/mcp.json

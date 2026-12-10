@@ -59,6 +59,8 @@ def check_base_prompts(errors: list[str]) -> None:
             cfg = profile / "config"
             if cfg.is_dir():
                 targets.append(cfg / "GEMINI.md")
+    if (HOME / ".pi" / "agent").is_dir():
+        targets.append(HOME / ".pi" / "agent" / "AGENTS.md")
 
     for target in targets:
         if not target.exists():
