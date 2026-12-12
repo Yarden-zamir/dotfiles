@@ -13,6 +13,7 @@ description: Commit, push, open or watch a PR, review a revision, verify a merge
 
 ## Open
 
+- Keep changes together when they ship and roll back together. Split them when ownership or release requirements differ.
 - Unless the repo says otherwise, push and open PRs only when the user asks. Open them as drafts.
 - Write the description with the `writing` skill. For visual changes, add images with the `gh-pr-images` skill.
 - Before you merge a change to CLI output or UI, show the user its real output on a real target, not a mock.

@@ -49,7 +49,12 @@ Use the actual count, close the details element and omit empty lists. Use a plai
 - Before a negative claim ("nothing failed"), confirm that the query finished. Say how many items you checked.
 - Add a folded "How to reproduce" section with the exact commands.
 
+**Public data pages.**
+- Start with the question, the unit and a concrete example. For a rate or percentage, explain the denominator.
+- Put the calculation in an expandable section.
+
 ## References
 
 Link every mention of a PR, ticket, issue, branch, run or commit. Include a title or short description each time.
 For a branch, describe its work and link its ticket if one exists.
+When you link a numbered decision or requirement, explain what it means beside the link.
