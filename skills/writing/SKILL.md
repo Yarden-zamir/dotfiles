@@ -18,6 +18,9 @@ description: How to write text for people - answers, explanations, PR descriptio
 ## Shapes
 
 **Answer.** Answer the literal question first, in at most 3 sentences. Put detail after it.
+Keep unresolved decisions in their owning thread or issue. Include relevant decisions and new blockers in the answer.
+For other important unresolved items in scope, end with a numbered list under `<details><summary>🔁 Open points (N)</summary>`.
+Use the actual count, close the details element and omit empty lists. Use a plain heading where HTML does not render.
 
 **Explain a change.** Write the behavior before, the behavior after, and what the reader does differently. Put the mechanism last.
 
@@ -48,4 +51,5 @@ description: How to write text for people - answers, explanations, PR descriptio
 
 ## References
 
-Give every PR, ticket, issue, run or commit id a link plus its title or a short description.
+Link every mention of a PR, ticket, issue, branch, run or commit. Include a title or short description each time.
+For a branch, describe its work and link its ticket if one exists.

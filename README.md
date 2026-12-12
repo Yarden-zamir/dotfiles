@@ -149,6 +149,19 @@ Run the installer again after dotfiles updates. Existing credentials, unrelated 
 The installer does not install tools, change security settings, or port zsh.
 Run `pwsh -NoProfile -File windows/test-install.ps1` to check settings preservation, repeat installs, and the profile in temporary directories.
 
+## Shared agent workflow
+
+Keep the personal profile and standing rules in [the shared prompt](.claude/CLAUDE.md).
+Keep project constraints in each repository and task procedures in [skills](skills).
+Before adding a permanent rule, check whether a type, constraint, helper, test or tool can prevent the mistake.
+
+- [Agent coordination](skills/agent-coordination/SKILL.md) covers the brief, one writer per domain and checkout, independent review and explicit handback.
+- [PR workflow](skills/pr-workflow/SKILL.md) covers revision evidence, merge confirmation and release provenance.
+- [Writing](skills/writing/SKILL.md) keeps replies focused on relevant decisions and new blockers.
+
+Run `./bin/sync-agents` after adding skills. Existing links pick up edits directly.
+On this Mac, `make check` verifies the prompt links and checks both shared skill directories against the portable skills in this checkout.
+
 ## Also here
 
 - [`.claude/`](.claude) and [`skills/`](skills): shared base instructions

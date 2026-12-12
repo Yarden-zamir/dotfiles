@@ -1,6 +1,6 @@
 ---
 name: pr-workflow
-description: How to commit, open, watch, review and merge pull requests - commit messages, draft PRs, CI watching, bot reviewers, review submission and merge queues. Use before you commit, push, open or update a PR, review one, or merge one.
+description: Commit, push, open or watch a PR, review a revision, verify a merge or publish a release.
 ---
 
 # PR workflow
@@ -24,6 +24,10 @@ description: How to commit, open, watch, review and merge pull requests - commit
 
 ## Reviews
 
+- Use `agent-coordination` for ownership, independent review and the disposition of each material finding.
+- Check the direction first. Compare a fixed candidate with its base. Cite evidence and the affected behavior.
+- Run focused checks during development. Run the full applicable suite on the final candidate.
+  Identify the exact revision and environment. Reuse evidence only if all relevant inputs match.
 - Bot reviewers (CodeRabbit, Copilot and others) are advisory, not a gate. Do not wait for them after each push.
 - Before merge, answer and resolve each bot thread. If the bot did not review the final commit, wait at most 10 minutes.
 - When you review a PR, submit the review. Do not leave it as PENDING.
@@ -31,5 +35,14 @@ description: How to commit, open, watch, review and merge pull requests - commit
 ## Merge
 
 - Merge only when the user or the repo rules allow it.
-- In a repo with a merge queue, `gh pr merge --squash` only adds the PR to the queue; the queue picks the merge method. Check the result on the PR.
-- After a PR merges, do not push to its branch. Start a new branch from main for follow-up work.
+- Confirm that the host accepted the merge or queue entry. A queue entry alone does not prove integration.
+- Check the actual merge result on the target. Use the host's merge record for squash, rebase and queue merges.
+  Verify the integrated behavior and report any checks that still await a result.
+- After a PR merges, do not push to its branch. Start follow-up work from the updated default branch.
+
+## Release
+
+- Publish only with authorization. Publish rolling releases only from the authorized default branch.
+- Pin all artifacts to one verified source revision. Check their provenance before publication.
+- Keep untrusted builds separate from privileged publication. Keep credentials out of untrusted jobs.
+- Pin consumer examples in required CI. Test compatibility with changing external repositories in a separate scheduled workflow.

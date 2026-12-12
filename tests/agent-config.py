@@ -131,6 +131,14 @@ def check_skills(errors: list[str]) -> None:
 
     agents_set = collect_skills(agents_skills)
     claude_set = collect_skills(claude_skills)
+    # Both installs can miss the same new skill. External skills depend on separate installations.
+    for source in (DOTFILES / "skills").iterdir():
+        if source.is_symlink() or source.name.startswith(".") or not (source / "SKILL.md").is_file():
+            continue
+        for directory in (agents_skills, claude_skills):
+            installed = directory / source.name
+            if installed.resolve() != source.resolve():
+                fail(errors, f"Shared skill {installed} must resolve to {source}")
     if agents_set != claude_set:
         fail(
             errors,
