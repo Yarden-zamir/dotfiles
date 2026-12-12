@@ -158,6 +158,9 @@ Run `pwsh -NoProfile -File windows/test-install.ps1` to check settings preservat
   `make sync` links the base prompt into `~/.pi/agent/AGENTS.md` and adds the
   claude.ai synced skills to Pi's `skills` setting. Pi reads `~/.agents/skills`
   itself. Each machine signs in once with `pi /login` and `pi mcp login <server>`.
+- [`bin/install-agent-clis`](bin/install-agent-clis): installs Codex and Pi from npm,
+  because their Homebrew packages lag behind. `make check` fails if the Homebrew
+  `codex` cask comes back.
 - [`.config/navgator`](.config/navgator),
   [`.config/sessiongator`](.config/sessiongator): tool configs.
 - [`raycast/`](raycast): [Raycast script commands](https://github.com/raycast/script-commands)

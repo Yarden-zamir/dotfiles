@@ -312,8 +312,16 @@ def check_no_work_content(errors: list[str]) -> None:
             fail(errors, f"Work content {found} in public dotfiles file {name}: move it to ~/Github/dotfiles-qlik/main")
 
 
+def check_agent_clis_from_npm(errors: list[str]) -> None:
+    # The Homebrew codex cask lags behind npm and shadows it on PATH (see bin/install-agent-clis).
+    cask = subprocess.run(["brew", "list", "--cask", "codex"], capture_output=True, check=False)
+    if cask.returncode == 0:
+        fail(errors, "Homebrew codex cask is installed: run bin/install-agent-clis (codex comes from npm)")
+
+
 def main() -> int:
     errors: list[str] = []
+    check_agent_clis_from_npm(errors)
     check_no_work_content(errors)
     check_unfolded_dirs(errors)
     check_base_prompts(errors)

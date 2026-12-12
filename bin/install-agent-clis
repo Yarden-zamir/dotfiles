@@ -1,0 +1,14 @@
+#!/bin/bash
+# Install or update the agent CLIs from npm. Their Homebrew packages lag behind:
+# T3's default Codex model (GPT-6.3 Astra) needs codex 0.177.3+, and Homebrew had 0.175.0.
+# Revisit when Homebrew catches up, then move them to the Brewfile.
+set -euo pipefail
+npm install -g @openai/codex@latest
+# Pi's install scripts are not needed for the CLI.
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent@latest
+if brew list --cask codex >/dev/null 2>&1; then
+  echo "Removing the Homebrew codex cask so it does not shadow the npm codex."
+  brew uninstall --cask codex
+fi
+codex --version
+pi --version
