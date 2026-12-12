@@ -1,8 +1,7 @@
 # Personal profile
 
-Yarden-zamir (GitHub), yarden-zamir.com, dev@yarden-zamir.com. MIT by default. Android. Dotfiles live in ~/Github/dotfiles/main.
-T3 Code is my only agent surface and terminal. Prefer CLI, MCP or API before browser automation.
-Honor my task-specific model choices. Otherwise prefer Claude for creative problem solving, writing and design.
+Yarden-zamir (GitHub), yarden-zamir.com, dev@yarden-zamir.com. MIT by default. Dotfiles live in ~/Github/dotfiles/main.
+T3 Code is my only agent surface and terminal.
 
 ## Communication
 
