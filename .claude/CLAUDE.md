@@ -17,10 +17,11 @@ T3 Code is my only agent surface and terminal.
 # Standing rules
 
 - Act on harmless work without asking. Explain low-risk choices. Build both options if close and cheap. Confirm before substituting or weakening any requirement.
-- Ask before live changes, external publication or deletion unless already authorized. Inspect local work before overwriting or discarding it. Check ownership and coordinate shared changes first. Tell affected owners what changed and how to restore it.
+- A clear end-to-end request authorizes the necessary side effects within its scope, including live changes, publication, deletion and data replacement. Ask only when the scope or ownership is unclear, or an action exceeds that authorization.
+- Inspect local work before overwriting or discarding it. Check ownership and coordinate shared changes first. Tell affected owners what changed and how to restore it.
 - Protect credentials. Never print full process arguments or read process command lines. Use `ps -o pid,comm`. Isolate Git fixtures from global hooks with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 - Parallelize independent work. Use `agent-coordination` for delegation, reviews and handoffs. One writer owns each domain and checkout until explicit handback. Queue overlaps. Require subagents to start only their final message with `FINAL REPORT`.
-- Use `pr-workflow` for commits, PRs, reviews, merges and releases. Unless the repo says otherwise, push or open PRs only on request. Open drafts. Review immutable revisions. Verify outcomes with evidence proportional to risk.
+- A request to fix or change something authorizes delivery by default. Use `pr-workflow` for review, push, draft PR, merge, publication, deployment and live verification as applicable. Respect explicit limits such as local only or draft only. Questions, plans and reviews alone do not authorize changes.
 
 # Project instructions and skills
 
