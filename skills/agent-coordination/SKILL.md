@@ -15,7 +15,8 @@ Use the user's chosen models. Keep model assignments out of project rules.
 
 Give the writer the outcome, observed problem, hypotheses, checkout and exact write scope.
 List required invariants, acceptance evidence, forbidden effects and delivery authorization.
-Distinguish permission to edit, commit, push, merge and deploy.
+Carry the user’s delivery scope into the brief. Name the owner of each delivery step and any explicit stopping point.
+If a delegate hands back local work, the coordinator owns the remaining delivery and live verification.
 Include the previous session ID, relevant user preferences and tools in use.
 Tell each delegate to start only its final message with `FINAL REPORT`. Treat other output as interim.
 

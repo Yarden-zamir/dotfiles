@@ -156,7 +156,7 @@ Keep project constraints in each repository and task procedures in [skills](skil
 Before adding a permanent rule, check whether a type, constraint, helper, test or tool can prevent the mistake.
 
 - [Agent coordination](skills/agent-coordination/SKILL.md) covers the brief, one writer per domain and checkout, independent review and explicit handback.
-- [PR workflow](skills/pr-workflow/SKILL.md) covers revision evidence, merge confirmation and release provenance.
+- [PR workflow](skills/pr-workflow/SKILL.md) carries requested fixes and changes through review, integration, release and live verification where applicable. Explicit limits such as local-only work take precedence.
 - [Writing](skills/writing/SKILL.md) keeps replies focused on relevant decisions and new blockers.
 
 Run `./bin/sync-agents` after adding skills. Existing links pick up edits directly.
