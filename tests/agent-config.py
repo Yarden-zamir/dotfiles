@@ -287,13 +287,20 @@ def check_shell_and_stow(errors: list[str]) -> None:
     if res_bash.returncode != 0:
         fail(errors, f"bash -e failed under BASH_ENV=~/.bashrc: rc={res_bash.returncode} err={res_bash.stderr!r}")
 
+    result = subprocess.run(
+        ["git", "config", "--file", str(DOTFILES / ".gitconfig"), "--no-includes", "--get-all", "maintenance.repo"],
+        capture_output=True,
+    )
+    if result.returncode != 1:
+        fail(errors, "Keep maintenance.repo in ~/.config/git/maintenance.inc and check .gitconfig syntax")
+
     # Stow dry-run must exit 0
     res_stow = subprocess.run(
-        ["make", "-C", str(DOTFILES), "stow-adopt-dry-run"],
+        ["make", "-C", str(DOTFILES), "stow-dry-run"],
         capture_output=True, text=True, check=False,
     )
     if res_stow.returncode != 0:
-        fail(errors, f"make stow-adopt-dry-run failed (rc={res_stow.returncode}): {res_stow.stderr.strip()}")
+        fail(errors, f"make stow-dry-run failed (rc={res_stow.returncode}): {res_stow.stderr.strip()}")
 
 
 # Markers of work-only content. Such files belong in ~/Github/dotfiles-qlik, not in this public repo.

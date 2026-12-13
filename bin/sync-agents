@@ -31,9 +31,9 @@ PRESERVED_NAMES = {"synced"}
 def ensure_symlink(link: pathlib.Path, target: pathlib.Path) -> None:
     link.parent.mkdir(parents=True, exist_ok=True)
     if link.is_symlink():
-        if pathlib.Path(link.readlink()) == target:
+        if link.resolve() == (link.parent / target).resolve():
             return
-        link.unlink()
+        raise RuntimeError(f"Refusing to replace unrelated link {link} -> {link.readlink()}")
     elif link.exists():
         raise RuntimeError(f"Refusing to overwrite non-symlink {link}")
     link.symlink_to(target)
@@ -66,7 +66,12 @@ def sync_skills() -> int:
         for existing in sorted(target_dir.iterdir()):
             if existing.name in PRESERVED_NAMES:
                 continue
-            if existing.is_symlink() and existing.name not in skills:
+            if not existing.is_symlink() or existing.name in skills:
+                continue
+            source = existing.parent / existing.readlink()
+            if source.name != existing.name or source.exists():
+                continue
+            if source.parent in [DOTFILES / "skills", *GITHUB.glob("dotfiles-*/main/skills")]:
                 existing.unlink()
                 print(f"pruned {existing}")
         for name, src in sorted(skills.items()):
@@ -75,7 +80,7 @@ def sync_skills() -> int:
 
 
 def sync_global_prompts() -> None:
-    # Keep ~/.claude links Stow-relative so `make stow-adopt-dry-run` stays clean.
+    # Keep ~/.claude links Stow-relative so `make stow-dry-run` stays clean.
     ensure_symlink(HOME / ".claude" / "CLAUDE.md", pathlib.Path("../Github/dotfiles/main/.claude/CLAUDE.md"))
     ensure_symlink(HOME / ".claude" / "keybindings.json", pathlib.Path("../Github/dotfiles/main/.claude/keybindings.json"))
     if (HOME / ".claude-work").is_dir():
@@ -121,7 +126,7 @@ def sync_aisdlc_copilot() -> None:
         return
     # Copilot --add-dir loads .github/agents (skills come from COPILOT_SKILLS_DIRS).
     gh_skills = AISDLC_HOME / ".github" / "skills"
-    if gh_skills.is_symlink():
+    if gh_skills.is_symlink() and gh_skills.resolve() == (AISDLC_HOME / ".copilot" / "skills").resolve():
         gh_skills.unlink()
         print(f"pruned redundant {gh_skills}")
     ensure_symlink(AISDLC_HOME / ".github" / "agents", pathlib.Path("../.copilot/agents"))

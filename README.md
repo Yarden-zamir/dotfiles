@@ -114,21 +114,25 @@ Needs `zsh`, `git`, [GNU Stow](https://www.gnu.org/software/stow/) and a
 ```sh
 git clone https://github.com/Yarden-zamir/dotfiles ~/Github/dotfiles
 cd ~/Github/dotfiles && bin/wt-migrate --yes .
-cd main && make stow-adopt-dry-run && make stow-adopt
+cd main && make stow-dry-run && make stow
 ```
 
-`$DOTFILES` is `~/Github/dotfiles/main`. Stow ([`Makefile`](Makefile)) links
-the `main/` checkout into `$HOME`;
+`$DOTFILES` is `~/Github/dotfiles/main`. [Stow](Makefile) links individual files into `$HOME`. It leaves app directories writable and stops on conflicts.
+Use `make stow-adopt-dry-run` and `make stow-adopt` only to import reviewed home files into the checkout.
+Register Git maintenance with `git maintenance register --config-file ~/.config/git/maintenance.inc` after you create `~/.config/git`.
+Keep that file local.
+
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches,
 herdr sockets and logs) out of git. Private overlays (`~/Github/dotfiles-*/main`)
-are auto-sourced by the shell loaders, and `make stow-adopt` also links each
+are auto-sourced by the shell loaders, and `make stow` also links each
 overlay's `home/` folder into `$HOME`. The `dotfiles` skill says which repo a
 file belongs in; run `make sync` to decrypt
 `sops`+`age` secrets (needs `sops >= 3.12` and `age >= 1.3.0`) into
 `~/.config/secrets/*.zsh` (`0600`) and wire shared skills, global agent
 prompts, and AI-SDLC Copilot hooks across harnesses. Run `make check` to verify
-Stow dry-run and `tests/agent-config.py`.
+the Stow preview and agent configuration. Run `tests/fresh-home.sh` to check setup in an empty home.
+Sync preserves external skill links and local secret files. Resolve name conflicts before you retry.
 
 ## Windows
 

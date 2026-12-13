@@ -41,8 +41,8 @@ Never put a secret value in any repo. Store secrets with the `dotfile-vault` ski
 
 ## Link and load
 
-1. To link new files into `$HOME`, run `make stow-adopt-dry-run` in `$DOTFILES` and read the output.
-2. If the output shows only your new links, run `make stow-adopt`. If it shows other links, stow only your repo: `stow --dir <repo>/main --target ~ home` for an overlay.
+1. To link new files into `$HOME`, run `make stow-dry-run` in `$DOTFILES` and read the output.
+2. If the output shows only your new links, run `make stow`. If it shows other links, stow only your repo: `stow --no-folding --dir <repo>/main --target ~ home` for an overlay.
 3. To load a new LaunchAgent, run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`.
 4. After a change to skills or secrets, run `make sync`.
 5. Run `make check`. It fails when Qlik markers appear in the public repo.
