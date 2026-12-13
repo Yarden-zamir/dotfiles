@@ -24,7 +24,7 @@ tests
 ^docs$
 ^iTerm2$
 ^windows$
-^skills$
+^/skills$
 ^assets$
 
 # Shell phase source trees — sourced via $DOTFILES, never symlinked into $HOME

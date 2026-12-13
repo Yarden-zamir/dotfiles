@@ -22,6 +22,8 @@ for pass in 1 2; do
     test -d "$HOME/$dir" && test ! -L "$HOME/$dir" || exit 1
   done
   test -L "$HOME/.config/example/config"
+  test "$HOME/.gemini/config/skills" -ef "$HOME/.agents/skills"
+  test ! -e "$HOME/skills"
   test -L "$HOME/.agents/skills/external"
   test ! -L "$HOME/.agents/skills/removed"
   grep -qx local "$HOME/.config/secrets/local.zsh"
