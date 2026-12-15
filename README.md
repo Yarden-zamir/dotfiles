@@ -161,7 +161,10 @@ Before adding a permanent rule, check whether a type, constraint, helper, test o
 
 - [Agent coordination](skills/agent-coordination/SKILL.md) covers the brief, one writer per domain and checkout, independent review and explicit handback.
 - [PR workflow](skills/pr-workflow/SKILL.md) carries requested fixes and changes through review, integration, release and live verification where applicable. Explicit limits such as local-only work take precedence.
-- [Writing](skills/writing/SKILL.md) keeps replies focused on relevant decisions and new blockers.
+- [Writing](skills/writing/SKILL.md) guides replies, documents and messages for people.
+- [Writing for agents](skills/writing-for-agents/SKILL.md) guides prompts, skills and automation instructions. Test what an agent does with them.
+
+For a mixed document, choose by section. A README can explain a feature to a person and include a prompt an agent will follow.
 
 Run `./bin/sync-agents` after adding skills. Existing links pick up edits directly.
 On this Mac, `make check` verifies the prompt links and checks both shared skill directories against the portable skills in this checkout.

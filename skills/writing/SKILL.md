@@ -1,6 +1,6 @@
 ---
 name: writing
-description: "Write human-facing replies, explanations, documents, comments, messages, tickets and pull request descriptions in Yarden’s voice. Keep executable syntax and machine contracts exact."
+description: "Write and review text for people in Yarden’s voice, including replies, explanations, documents, comments, messages, tickets and pull request descriptions. Use for human-facing sections of mixed documents."
 ---
 
 # Write for the decision
@@ -10,7 +10,7 @@ Identify the reader and what they need to know or do. Lead with the answer, deci
 - Use plain language, active voice and consistent names. Use short sentences and one action per step. Put conditions first. Prefer simple tenses. Keep uncertainty explicit when evidence is incomplete. Aim for 20 words per instruction and 25 per description. Avoid contractions and filler.
 - For “why”, explain the choice and evidence. When challenged, test the objection before changing your conclusion. If you were wrong, identify the specific error and correction.
 - For changes, give the previous behavior, current behavior and any action for the reader. For failures, give impact, last confirmed step and the next discriminating check.
-- Preserve exact identifiers, commands, quotes and required output formats. For agent instructions, prefer a trigger, a decision and an observable result. Skip human-facing formatting in machine output.
+- Preserve exact identifiers, commands, quotes and required output formats. Keep explanations outside copyable commands and machine-readable blocks.
 
 ## Choose the artifact
 

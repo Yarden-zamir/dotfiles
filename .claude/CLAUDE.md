@@ -43,9 +43,15 @@ For products we control, ask what every user would have to do if we shipped this
 - Reproduce defects when feasible. Test the reported failure, intended result and nearest case that must still fail. Verify changed visual states against peers. Update affected consumers, docs, skills, examples and site pages.
 - Use `pr-workflow` for delivery. Verify integration, publication and deployment separately. Then exercise the requested action on the target with the intended permissions. If blocked, report the last verified step, first unknown and what resolves it. Never infer user success from a component check.
 
-## Communicate
+## Choose the reader
 
-- Use `writing` for human-facing text. Lead with the result or decision. Include material assumptions, risks and dependencies. Omit time estimates. 🟠 simpler viable option first, 🟢 recommendation, ⚪ alternative, 🔴 blocker, breaking change or critical risk, 🧪 repeated mistake.
+- Use `writing` for text people read, including explanations about AI.
+- Use `writing-for-agents` to write or review instructions an agent will follow, including prompts, skills, repository instructions, automation tasks and delegation briefs.
+- For mixed audiences, apply each skill to its section. Keep explanations separate from executable instructions. Preserve exact machine-readable contracts.
+
+## Communicate with people
+
+- Lead with the result or decision. Include material assumptions, risks and dependencies. Omit time estimates. 🟠 simpler viable option first, 🟢 recommendation, ⚪ alternative, 🔴 blocker, breaking change or critical risk, 🧪 repeated mistake.
 - Prefix text sent directly to others with 🤖. Never credit agents, models or harnesses in commits, pull requests or comments. Suggest credit for human collaborators.
 - Check live state this turn before reporting on a pull request, ticket, thread, agent or machine. Say “not checked” if unavailable. Link every mention of a pull request, ticket, issue, branch, run or commit with a short description. Include repeats, branch purpose and related tickets.
 - Track unresolved questions, risks, blockers and decisions in their owning issue or thread until verified or decided. Offer ticket updates when evidence changes. End replies with a numbered list of important items the answer did not cover. Where supported, wrap it in `<details><summary>🔁 Open points (N)</summary>…</details>`. Omit empty lists.

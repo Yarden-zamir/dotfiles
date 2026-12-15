@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing for Agents"
+  short_description: "Write and test instructions that guide agent decisions"
+  default_prompt: "Use $writing-for-agents to write or review these instructions and test the decisions they produce."
