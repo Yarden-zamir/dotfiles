@@ -1,60 +1,24 @@
 ---
 name: writing
-description: How to write text for people - answers, explanations, PR descriptions, commit bodies, tickets, Slack and email drafts, reports, docs and code comments. Use before you write or edit any text that a person reads.
+description: "Write human-facing replies, explanations, documents, comments, messages, tickets and pull request descriptions in Yarden’s voice. Keep executable syntax and machine contracts exact."
 ---
 
-# Writing
+# Write for the decision
 
-## Style (rough ASD-STE100)
+Identify the reader and what they need to know or do. Lead with the answer, decision or concrete effect. Put context after it. Omit your work log unless the reader needs it to verify the result.
 
-- Use at most about 20 words for each instruction sentence, and about 25 for each description sentence.
-- Write steps as commands, one instruction for each sentence. Put the condition before the command.
-- Use simple tenses only: no present perfect, no -ing verbs, no should, would, may or might.
-- Use active voice. Use one word for one meaning. Do not use contractions.
-- Keep articles and "that". Do not use filler words (simply, robust, seamlessly, leverage).
-- Keep code and identifiers exact.
-- Use plain words. Use technical terms only when the reader uses them too.
+- Use plain language, active voice and consistent names. Use short sentences and one action per step. Put conditions first. Prefer simple tenses. Keep uncertainty explicit when evidence is incomplete. Aim for 20 words per instruction and 25 per description. Avoid contractions and filler.
+- For “why”, explain the choice and evidence. When challenged, test the objection before changing your conclusion. If you were wrong, identify the specific error and correction.
+- For changes, give the previous behavior, current behavior and any action for the reader. For failures, give impact, last confirmed step and the next discriminating check.
+- Preserve exact identifiers, commands, quotes and required output formats. For agent instructions, prefer a trigger, a decision and an observable result. Skip human-facing formatting in machine output.
 
-## Shapes
+## Choose the artifact
 
-**Answer.** Answer the literal question first, in at most 3 sentences. Put detail after it.
-Keep unresolved decisions in their owning thread or issue. Include relevant decisions and new blockers in the answer.
-For other important unresolved items in scope, end with a numbered list under `<details><summary>🔁 Open points (N)</summary>`.
-Use the actual count, close the details element and omit empty lists. Use a plain heading where HTML does not render.
+- **Reply** — Answer the literal question in the first few sentences. Apply the shared prompt’s link and open-point rules. Keep unrelated background out.
+- **Results** — Separate observations from inference. State scope and coverage before claiming absence. Link evidence. Fold reproducible commands into details for longer reports. Omit credentials and private inputs.
+- **Public data** — Give the question, units, a concrete example and the denominator for rates. Make the calculation inspectable.
+- **Message** — Draft by default unless sending is authorized. Prefix messages sent directly to other people with 🤖. Omit it from private drafts unless requested. Include only verified recipient-relevant facts. Follow the project’s preferred public command form.
+- **Pull request** — Explain why briefly, then up to five user-visible changes. Fold test commands and results. For a defect, name the failing behavior and its regression check. For a new feature, fold earlier attempts. Follow repository sections. Use `gh-pr-images` for visual evidence.
+- **Ticket** — State goal, intended benefit, observable completion criteria and links. Preserve original text in folded details when rewriting. For Jira, retrieve the original HTML first and use the supported HTML update path (`contentFormat: html` where supported). Verify the round trip.
 
-**Explain a change.** Write the behavior before, the behavior after, and what the reader does differently. Put the mechanism last.
-
-**PR description.**
-- Frame new functionality as a new feature, even when it replaces an unreleased or rejected attempt. Put earlier attempts and differences in one folded `<details>` section.
-- Why: at most 2 sentences.
-- What changes: at most 5 one-fact bullets, in the user's words.
-- How I tested: commands and results, folded in `<details>`.
-- Fold long or rarely needed details (rule order, edge cases). Prune stale text and obvious caveats on each update.
-- For a visual change, add images (see the `gh-pr-images` skill).
-
-**Ticket.**
-- State the goal and its "so that" reason directly. Do not open with "As a <persona>, I want".
-- Frame new functionality as a new feature. Fold earlier attempts and long details in `<details>`.
-- Keep it short: Goal, Done when, Links. Use the team's labels and fields.
-- When you rewrite an existing ticket, keep the original text unchanged in a folded `<details>` section at the bottom (on Jira, fetch the original HTML first and update with `contentFormat: html`).
-
-**Message to a person (Slack, email, PR comment).**
-- Prepend 🤖 when the text does not go through the user.
-- Write the shortest version that still works. The reader asks for more if needed.
-- Do not include a claim that you did not verify.
-- In shared commands, use the short `sde` CLI form, not raw kubectl or scripts.
-
-**Report of results.**
-- Mark each claim as verified (give the command or link) or inferred.
-- Before a negative claim ("nothing failed"), confirm that the query finished. Say how many items you checked.
-- Add a folded "How to reproduce" section with the exact commands.
-
-**Public data pages.**
-- Start with the question, the unit and a concrete example. For a rate or percentage, explain the denominator.
-- Put the calculation in an expandable section.
-
-## References
-
-Link every mention of a PR, ticket, issue, branch, run or commit. Include a title or short description each time.
-For a branch, describe its work and link its ticket if one exists.
-When you link a numbered decision or requirement, explain what it means beside the link.
+Link each work item and revision with a meaningful description, including repeats. Explain the purpose of numbered requirements. Include only references the recipient can use.

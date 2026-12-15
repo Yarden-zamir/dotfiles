@@ -1,53 +1,34 @@
 ---
 name: dotfiles
-description: "Where a file goes in Yarden's dotfiles repos and how it reaches $HOME. Use before you add or change a script, LaunchAgent, shell init file, app config or agent setting in ~/Github/dotfiles, ~/Github/dotfiles-private or ~/Github/dotfiles-qlik, or when you install a personal tool or scheduled job on this Mac."
+description: "Place, change or install Yarden’s dotfiles, shell tools, LaunchAgents, agent settings and skills across the public repository and private overlays."
 license: MIT
 ---
 
-# Dotfiles
+# Trace the active file
 
-Three repos, all in the bare + worktree layout (see the `worktree-repo` skill):
+Resolve the consumer path, link target, generating command and owner before editing. A change to a linked source can already be live. Keep review drafts outside active trees. Read relevant repository instructions and check existing changes. Use `worktree-repo` for checkout layout.
 
-| Repo | Visibility | Holds |
+## Choose the owner
+
+1. Work names, hosts, repos, identities and settings belong in `~/Github/dotfiles-qlik/main`.
+2. Other private hosts, people and personal data belong in `~/Github/dotfiles-private/main`.
+3. Reusable tools and configuration belong in `~/Github/dotfiles/main` (`$DOTFILES`). Keep private inputs in the appropriate overlay. Use `dotfile-vault` for secret storage.
+
+| Kind | Public | Private overlay |
 |---|---|---|
-| `~/Github/dotfiles/main` (`$DOTFILES`) | **Public** | Generic tools and config that anybody could use |
-| `~/Github/dotfiles-qlik/main` | Private | Everything about Qlik work |
-| `~/Github/dotfiles-private/main` | Private | Personal content that is not for the public |
+| Executable | `bin/<name>` | `bin/<name>` |
+| Home file | Relative path from home | `home/<relative path>` |
+| Shell init | `zshenv`, `zshrc` or `bashrc` under the appropriate phase | Same layout |
+| Skill | `skills/<name>/SKILL.md` | Same layout |
+| Encrypted category | None | `secrets/<category>.enc.yaml` |
 
-## Choose the repo
+Use `pre-init`, `init` or `post-init` inside the shell folder. Name LaunchAgents `com.yarden.<name>.plist`. Use absolute script paths in the owning repo.
 
-Answer these questions in order. Use the first repo that matches.
+## Apply only the needed installation step
 
-1. Does the file name a Qlik host, domain, service, repo, colleague, email or work credential? Then use `dotfiles-qlik`. Examples: Qlik company domains, `qlik-trial/*` repos, PCM, SDE, the work Maven or GitHub Packages login.
-2. Does the file hold personal data, names of other people, or private hosts? Then use `dotfiles-private`.
-3. Otherwise, use the public `dotfiles`.
+- Existing link — Verify the intended bytes through each consumer. For generated output, change the producer and regenerate through its supported path.
+- New home link — Inspect `make stow-dry-run` in `$DOTFILES`. Apply `make stow` only if all changes are in scope. To narrow to an overlay, preview `stow -n -v --no-folding --dir <overlay>/main --target ~ home` first. Resolve collisions without replacing unrelated files.
+- New skill — Inspect `bin/sync-agents` for profile and hook changes before using it. `make sync` also refreshes secrets. Reserve full sync for tasks covering both.
+- LaunchAgent — Validate the plist and inspect the loaded job. For a new authorized job use `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`. Verify the job and effect. Preserve the prior job until replacement is ready.
 
-A generic tool that a work script calls stays public. For example, `bin/vault` is public, and `bin/pcm-leases` that calls it is in `dotfiles-qlik`.
-
-Never put a secret value in any repo. Store secrets with the `dotfile-vault` skill.
-
-## Where the file goes inside a repo
-
-| Kind of file | Public `dotfiles` | Overlay (`dotfiles-qlik`, `dotfiles-private`) |
-|---|---|---|
-| Script | `bin/<name>` | `bin/<name>` |
-| File for `$HOME` (LaunchAgent, app config, `.gradle`) | Same path as in `$HOME`, linked by Stow | `home/<path in $HOME>`, linked by Stow |
-| zsh or bash init | `zshenv/`, `zshrc/`, `bashrc/` with `pre-init`, `init` or `post-init` | Same folders |
-| Agent skill | `skills/<name>/SKILL.md` | `skills/<name>/SKILL.md` |
-| Secrets | none | `secrets/<category>.enc.yaml` |
-
-- A LaunchAgent calls scripts by absolute path. Point it at the repo that holds the script, for example `/Users/kcw/Github/dotfiles-qlik/main/bin/pcm-leases`.
-- Name LaunchAgents `com.yarden.<name>.plist`.
-
-## Link and load
-
-1. To link new files into `$HOME`, run `make stow-dry-run` in `$DOTFILES` and read the output.
-2. If the output shows only your new links, run `make stow`. If it shows other links, stow only your repo: `stow --no-folding --dir <repo>/main --target ~ home` for an overlay.
-3. To load a new LaunchAgent, run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`.
-4. After a change to skills or secrets, run `make sync`.
-5. Run `make check`. It fails when Qlik markers appear in the public repo.
-
-## Commit
-
-- Commit each change in the repo that holds it.
-- Before you commit to the public repo, run `git diff --cached` and look for work or personal content.
+Run `make check` in the public repo. Separate existing failures from regressions. Inspect staged public changes for private data. Deliver only the intended files in each owning repo.

@@ -1,19 +1,21 @@
 ---
 name: gh-pr-images
-description: Add screenshots, images or videos to a GitHub pull request, issue or comment from the command line. Use when you open or edit a PR, issue or comment for a visual change (UI, chart, diagram, terminal or CLI output), or when the user asks for screenshots in a PR. Every visual change needs images in its PR description.
+description: "Prepare, attach or verify visual evidence for GitHub pull requests, issues and comments. Use for UI, chart, diagram and terminal changes, including private drafts."
 ---
 
-Run `gh pr edit|create|comment <n> --body-file body.md --attach './shot.png#alt text'` from the image folder; `gh` uploads each file and swaps `![alt](./shot.png)` in the body for its URL.
+# Show the changed state
 
-`--attach` needs `gh` 2.99 or later. If the host has an older `gh`, download the release archive and its checksums file from `github.com/cli/cli/releases` into a temporary folder. Check the checksum, then run that `gh` by path.
+Identify the intended audience, repository, revision and destination. Prepare images privately for drafts. Upload only within authorized publication. Include images in the description of a visual pull request.
 
-To take the screenshots in T3 Code, use the preview tools (`preview_open`, then `preview_snapshot` with `save=true`). They also work on a headless machine, such as a VPS: each T3 server has its own headless browser. They work only in a T3 thread with an active run, so a native subagent cannot use them; use `delegate_task` for a child that takes screenshots. If a Linux host reports a sandbox or library error, run `sudo t3 browser setup` there once.
+1. Capture the changed behavior with representative synthetic data. Show light and dark variants for each visible change. Check at relevant viewport sizes and preserve enough context to identify the state. Use genuine CLI output for terminal changes.
+2. Follow the host’s capture rules. In T3 use preview tools for requested browser work, starting with `preview_status`. For other verification use available project tests or approved local fixtures. Separate missing browser dependencies from application failures. Keep machine setup, login and elevated changes within their own authority.
+3. Inspect the actual images and alt text. Exclude personal data, work titles, private URLs, logs with sensitive values and unrelated tabs. Keep captures outside tracked paths unless the repo explicitly stores them.
+4. Use T3’s pull request tools when supplied. Check attachment support and current body first. If the available path cannot attach, retain the private files and report the exact gap. Where GitHub CLI is the authorized interface, check the specific command’s `--help` for `--attach` support. Use a matching local Markdown path and meaningful alt text.
 
-If the preview tools cannot run, use `bin/t3-shot.mjs` in this repository. It drives the Playwright headless shell that a T3 Code checkout already has, so it needs no sudo and no install:
+```md
+![Settings with the saved preference](./settings.png)
+```
 
-1. In the T3 Code worktree, seed `.t3` with `vp run migrate-dev-db`. Remove the inherited `T3CODE_*` variables, then start `vp run dev` with its output in a log file. Keep the PID.
-2. Write a `shots.json` in an empty folder outside the repository. The header of the script lists the fields: page path, viewport, `localStorage` values, clicks, crop, and CSS that hides noise.
-3. Run `node $DOTFILES/bin/t3-shot.mjs <worktree> <dev-log> <shots.json>`. The script pairs with the token from the log once, and keeps the session in `.t3-shot-state.json` next to the shots. Never commit or share that file.
-4. If pairing fails because the token is used up, restart the dev server for a new token.
+For a supported CLI command run in the image directory, the matching argument is `--attach './settings.png#Settings with the saved preference'` alongside `--body-file body.md`.
 
-For each visible change, attach light and dark screenshots. In a public repo, leave out screenshots that show work thread titles.
+After success, failure or timeout, re-read the destination. A partial upload can still publish a body. Confirm each attachment resolves for the intended audience and that other edits survived. Repair only missing evidence. Avoid duplicate posts.

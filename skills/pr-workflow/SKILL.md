@@ -1,55 +1,30 @@
 ---
 name: pr-workflow
-description: Commit, push, open or watch a PR, review a revision, verify a merge or publish a release.
+description: "Plan and carry out authorized Git delivery, pull request review, check recovery, merge and release verification. Distinguish a review request from permission to publish."
 ---
 
-# PR workflow
+# Deliver the requested revision
 
-Follow the shared prompt’s delivery scope. Carry an authorized fix or change through the repository’s normal delivery process.
-Respect explicit stopping points, ownership and required checks. Keep unrelated work out of the release.
-Review immutable revisions and match verification to the risk.
+Determine the requested endpoint first. A local review produces findings. A request to submit a review includes publication of that review. A draft stays a draft when requested. A change follows the repository’s normal delivery process within scope.
 
-## Commits
+## Prepare
 
-- Unless the repo specifies otherwise, use conventional commits. Add short references (tickets, docs) when they apply.
-- In qlik-trial repos, follow the `qlik-trial-conventions` skill.
-- Never credit yourself, an AI model or a harness (no AI co-author trailer).
+1. Check repository rules, ownership, base, dirty paths and target. Use `agent-coordination` for shared work or independent review. Keep unrelated edits out. Split changes with separate delivery or rollback requirements.
+2. Use conventional commits unless the repository specifies otherwise. Use `qlik-trial-conventions` where applicable. Use `writing` for descriptions. Include useful ticket links. Omit machine credit.
+3. Reproduce the failure, check the proposed direction and run focused tests. Review the fixed diff against its base. Record the tested revision, tree, environment and gaps. Run the full applicable suite on the integration candidate. Reuse evidence only for matching inputs.
 
-## Open
+## Publish and observe
 
-- Keep changes together when they ship and roll back together. Split them when ownership or release requirements differ.
-- Push the reviewed change. Where the repository uses PRs, open a draft and mark it ready after checks unless the user requested a draft only.
-- Write the description with the `writing` skill. For visual changes, add images with the `gh-pr-images` skill.
-- Before you merge a change to CLI output or UI, show the user its real output on a real target, not a mock.
+- Use the repository’s delivery path. Where pull requests are standard, push the reviewed candidate and open a draft. In T3 use the available host tools, follow their linking contract and avoid duplicate requests. For visual changes use `gh-pr-images`. Show actual CLI or UI output on a real target before merge.
+- When authorized to proceed, mark ready after checks. Keep a requested draft private or in draft status as specified. Read unresolved feedback before waiting. Resolve each material objection with evidence. Submit authorized reviews so they do not remain pending.
+- For pending checks or reviews in T3, use `watch_pull_request` and follow the event instructions. On wake re-read the current head, base, checks and feedback. Do not restart an existing watch. End the watch at handback.
+- Investigate failed checks from logs. Distinguish a code defect, a baseline failure and a transient failure. Fix or report with evidence. Get fresh checks for changed inputs.
+- Treat optional bots as advisory. Answer and resolve their threads before merge. Allow at most ten minutes for an optional final review where applicable. Required checks and required reviews still apply.
 
-## Watch
+## Integrate and verify
 
-- After a push, watch the checks until they finish. In T3, use `watch_pull_request`, not `sleep` or `gh ... --watch`.
-- When a check fails, read its log and fix it or report it. Do not leave a red PR without a note.
+Merge only the reviewed head using an expected revision when supported. Check the host’s actual result after queueing, squash or rebase. Compare integrated content with the tested candidate. Recheck differences. Start follow-up work from the updated base after merge.
 
-## Reviews
+For releases, pin artifacts to the verified source. Separate untrusted builds from privileged publication. Publish rolling releases only from the authorized default branch. Pin required consumer checks and exercise changing external inputs separately.
 
-- Use `agent-coordination` for ownership, independent review and the disposition of each material finding.
-- Check the direction first. Compare a fixed candidate with its base. Cite evidence and the affected behavior.
-- Run focused checks during development. Run the full applicable suite on the final candidate.
-  Identify the exact revision and environment. Reuse evidence only if all relevant inputs match.
-- Bot reviewers (CodeRabbit, Copilot and others) are advisory, not a gate. Do not wait for them after each push.
-- Before merge, answer and resolve each bot thread. If the bot did not review the final commit, wait at most 10 minutes.
-- When you review a PR, submit the review. Do not leave it as PENDING.
-
-## Merge
-
-- Merge after required checks and reviews pass, within the agreed scope. Follow the repository’s merge rules.
-- Confirm that the host accepted the merge or queue entry. A queue entry alone does not prove integration.
-- Check the actual merge result on the target. Use the host's merge record for squash, rebase and queue merges.
-  Verify the integrated behavior and report any checks that still await a result.
-- After a PR merges, do not push to its branch. Start follow-up work from the updated default branch.
-
-## Release
-
-- Publish and deploy to the intended target if the change requires it. Publish rolling releases only from the authorized default branch.
-- Pin all artifacts to one verified source revision. Check their provenance before publication.
-- Keep untrusted builds separate from privileged publication. Keep credentials out of untrusted jobs.
-- Pin consumer examples in required CI. Test compatibility with changing external repositories in a separate scheduled workflow.
-- Verify the deployed revision and affected behavior on the live target. For configuration, check what the running consumer reads.
-  Report any blocked step and what remains unverified.
+Check the published artifact, deployed version, running consumer and original user action separately. If a step stalls, identify the first missing observation. A lost response calls for a status check before repeating the action.

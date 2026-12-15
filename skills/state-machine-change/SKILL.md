@@ -1,19 +1,16 @@
 ---
 name: state-machine-change
-description: Checklist for changes to state machines - operations, running states, retries, queues, leases, status fields and the records they write. Use before you design, change or review code that moves a record from one state to another.
+description: "Design, change or review stateful operations, retries, leases, queues and recovery. Use for transitions with persistent or externally visible effects."
 ---
 
-# State-machine changes
+# Reason about transitions
 
-## Steps
+Name the operation, record owner and effect. Identify which facts come from durable state, the target and an in-flight request. Separate consent, accepted work, committed effects and observed success when they can diverge.
 
-1. List every state the records can hold. Include leftovers from failed, cancelled and partial runs, and records that older code versions wrote.
-2. List every action that changes those records: user actions, background loops, retries, delete and detach paths, timeouts and restarts.
-3. Make a table of state × action. For each cell, write the expected result.
-4. Test each user action against each reachable state, not only the happy path.
-5. Find every other reader and writer of those records (other use cases, status code, dashboards, cleanup jobs). Check that each one handles the new states.
-6. Fail fast on a state that the code does not expect. Do not skip it silently.
+1. Inventory states from schemas, readers, writers and older records. Include partial writes, lost replies, expiry, cancellation and interrupted cleanup where reachable.
+2. List actions from users, workers, timers, retries, restarts and deletion paths. Map each relevant state × action to preconditions, resulting state, external effects, response and recovery. Group equivalent cells only when the same invariant covers them. Explain unreachable combinations.
+3. For concurrent writers, identify who wins, what prevents stale writes and what evidence identifies the same operation. Check a retry before and after each external effect. If a reply is lost, reconcile with the target or receipt before repeating it.
+4. For unknown states, preserve the record, expose a diagnostic and stop unsafe effects. Follow existing compatibility policy. Keep independent records usable when isolation is possible.
+5. Test the reported transition, every reachable user action, prevented actions, races, stale events and recovery. Use a controlled clock and local fixtures for interruption. Check persisted data, response and effect count at the caller. Inspect dashboards, status readers, cleanup and older consumers.
 
-## Review
-
-Give the state × action table to the reviewer with the diff. In the past, a state-machine change shipped with 5 bugs that a reviewer found only after merge.
+Give reviewers the transition table, evidence, uncovered cases and any unresolved invariant. In a review, return findings without changing the system.

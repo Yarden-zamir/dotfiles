@@ -1,62 +1,36 @@
 ---
 name: uv-python
-description: "Use uv for anything Python. Never invoke python, python3, pip, pipx, poetry, pyenv, or virtualenv directly, uv replaces all of them. Covers project environments, dependencies, locking, tools, tests, CI, Docker, and publishing. Equally the default for throwaway work: any one-off computation, parsing, JSON or CSV handling, HTTP call, or quick check goes through a heredoc into `uv run -` rather than `python -c`, a scratch file, or a bash/jq/awk/sed pipeline. Applies even for a single line, even when no Python project exists, and even when the request never mentions Python."
+description: "Use uv for Python projects, tools, dependencies and ad hoc calculations, parsing, file transformations or checks that need more than a trivial shell command."
 license: MIT
 ---
 
-# uv-python
+# Choose the input and environment
 
-Use uv for anything Python: envs, deps, scripts, tools, CI, publishing.
-
-## Core rules
-
-- Never use `python`, `pip`, `pyenv`, `poetry`, `virtualenv`, `pipx`. Use `uv`.
-- Never `uv run python ...` or `python -c ...`. Run code via `uv run -` (stdin) or `uv run <script.py>`.
-- In projects with `pyproject.toml`: use `uv add`/`uv remove`/`uv sync`/`uv run`. Do not `uv pip install`.
-- `uv.lock` is generated. Don't hand-edit.
-- For third-party imports in ad-hoc scripts: `--with <pkg>` (one-off) or `uv add <pkg>` (persistent).
-- Any throwaway check beyond a trivial shell one-liner goes to `uv run -`, not bash. Parsing, JSON/CSV, HTTP, math, date handling, file munging: a heredoc you can read beats a jq/awk/sed chain you have to debug.
-- Validate with `uvx ruff check`. Type-check with `uvx ty`.
-- For checks in code and tests, use `assert condition, message`. Do not replace it with `raise AssertionError`, because nobody runs Python with `-O`.
-
-## Modes
-
-- **Project** (`pyproject.toml` exists) — `uv add`, `uv sync`, `uv run ...`, `uv lock`.
-- **Script** (single file with PEP 723 inline metadata) — `uv init --script`, `uv add --script`, `uv run script.py`. Runs isolated from any surrounding project.
-- **Tool** (CLI utilities) — `uvx <tool>`. Use `uv run <tool>` when the tool must see project env (pytest, mypy, project entry points).
-- **uv pip** (legacy/compat only) — use only when repo isn't uv-project-compatible. `uv venv`, `uv pip install/sync/compile`.
-
-## Ephemeral scripts (preferred over shell chains)
-
-For one-off tasks that need third-party packages, pipe code straight into `uv run -`. No file, no venv, no install step, no pyproject changes. uv resolves and caches deps on first run.
-
-Heredoc (the main pattern — reach for this instead of `python -c` or bash pipelines):
+Use uv throughout. Run Python source with `uv run -` or `uv run file.py`. Keep interpreter and package management behind uv. Use a quoted heredoc for a short calculation. Add `--no-project` when the enclosing project must stay untouched. Add `--with <package>` for a temporary dependency.
 
 ```sh
-uv run --with httpx --with rich - <<'PY'
-import httpx
-from rich import print
-r = httpx.get("https://api.github.com/repos/astral-sh/uv")
-print({"stars": r.json()["stargazers_count"]})
+uv run --no-project - <<'PY'
+import json
+print(json.loads('{"a":1,"b":2}')["b"])
 PY
 ```
 
-Pipe from another command:
-
-```sh
-echo '{"a":1,"b":2}' | uv run --with rich - <<'PY'
-import sys, json
-from rich import print
-print(json.load(sys.stdin))
-PY
-```
-
-If the snippet grows, drop it into a file with a PEP 723 header and make it self-executable:
+When a producer pipes data into the program, reserve stdin for the data. Put the source in a temporary script in a private scratch directory. For example, save this as `read-json.py`.
 
 ```python
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["httpx", "rich"]
-# ///
+import json, sys
+print(json.load(sys.stdin)["b"])
 ```
+
+```sh
+printf '%s\n' '{"a":1,"b":2}' | uv run --no-project read-json.py
+```
+
+Expect `2`. Remove your scratch files after use. For a file input you can also pass the path as an argument to a heredoc script.
+
+- **Project** — Read `pyproject.toml` and CI. Use `uv add`, `uv remove`, `uv lock`, `uv sync` and `uv run`. Keep the generated lockfile intact for verification with `--locked`. Use the project’s test and publish commands within scope.
+- **Reusable script** — Use `uv init --script` and `uv add --script` for PEP 723 metadata. Run it with `uv run file.py`.
+- **Tool** — Use `uvx` for isolated utilities, including `uvx ruff check` and `uvx ty check`. Run project tools such as pytest through `uv run`.
+- **Legacy environment** — Use `uv venv` and `uv pip` only when the project cannot use uv’s project mode.
+
+Use assertions for tests and internal invariants. Validate required external inputs explicitly so optimized execution preserves the check.

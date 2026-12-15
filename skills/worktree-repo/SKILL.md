@@ -1,61 +1,22 @@
 ---
 name: worktree-repo
-description: Set up a repo in the bare + worktree container layout (.bare/, _shared/, main/). Use when creating a new project, cloning a repo, converting an existing clone, adding a worktree or branch checkout, or working in any directory that contains a .bare/ folder.
+description: "Create, convert, inspect or retire a checkout in Yarden’s bare repository layout. Use for branch placement, base selection and shared local files."
 ---
 
-# Bare + worktree repo layout
+# Choose the checkout
 
-Every repo is a **container directory** holding the git dir, shared local files, and one folder per checked-out branch:
+A container holds `.bare/`, `_shared/` and one sibling per checked-out branch. Preserve the complete final component, including case and ticket text. For example `feat/api/1234-auth` maps to `1234-auth/`. Invoke helpers by path. For a T3 child or new thread, let T3 prepare and bind its checkout using the appropriate isolation and base settings.
 
-```
-~/Github/<project>/
-├── .bare/      the git repository (bare)
-├── _shared/    local-only files (secrets, env) shared across worktrees
-├── main/               worktree for the main branch
-└── <branch-basename>/  worktree named exactly after the branch's final path component
-```
+## Inspect first
 
-The worktree directory name must equal the branch's **final path component** one-to-one: `feat/api/qcdi-1234-auth` → `qcdi-1234-auth/`. Preserve that component exactly, including ticket prefixes, casing, and separators; do not shorten it further.
+Check `git worktree list --porcelain`, local and remote refs, existing paths, owner and dirty state. Resolve the requested base to a revision. When unspecified, use the project’s integration base. Include unpublished work only when intended. A worktree starts from a commit and excludes uncommitted edits.
 
-Nothing in `$DOTFILES/bin` is on `$PATH` — call these tools by path.
+- New or cloned project — Start with a normal checkout with a commit at `~/Github/<project>`. Inspect `$DOTFILES/bin/wt-migrate <path>` before applying `--yes`. It refuses dirty, detached, bare and already linked cases. Review ignored files before migration. Ignored root files move to `_shared/` and can appear in other checkouts. Nested ignored files stay put. Preserve stashes.
+- New branch — From a checkout in the container run `$DOTFILES/bin/wt-new <branch> <base-ref>`. Omitting the base uses the current HEAD. Check the resulting branch, path and revision.
+- Existing branch — The helper checks out its existing tip and ignores the base argument. Check for prior ownership and divergence. Reuse a suitable released checkout. Resolve collisions between equal suffixes explicitly. Never reset an existing branch to make it fit.
 
-## Creating or converting a repo
+## Local files and removal
 
-Clone normally into the container path, then convert. `wt-migrate` is dry-run by default; pass `--yes` to apply.
+Put only intentionally shared, ignored local paths in `_shared/`, mirroring the checkout layout. Use `$DOTFILES/bin/git-shared-link <worktree>`. Check the expected links, targets and ignore status without displaying private data. The post-checkout hook can return success despite failed linking. Preserve real files at conflicting paths.
 
-```sh
-git clone <url> ~/Github/<project>
-$DOTFILES/bin/wt-migrate ~/Github/<project>          # print the plan
-$DOTFILES/bin/wt-migrate --yes ~/Github/<project>    # apply
-```
-
-Run with no path to pick a repo under `$PWD` with `fzf`.
-
-It refuses to migrate a dirty tree, a detached HEAD, a bare repo, or a repo that already has linked worktrees. Ignored files in the repo root move to `_shared/`; ignored files inside directories (`node_modules/`, build output) stay in the worktree. Stashes are left alone.
-
-## Adding a worktree
-
-From inside the repo, run `$DOTFILES/bin/wt-new <branch> [base]`. It puts the worktree next to `main/` and names it after the branch.
-
-Plain git is also correct — the `post-checkout` hook links `_shared/` automatically:
-
-```sh
-git --git-dir ~/Github/<project>/.bare worktree add ~/Github/<project>/qcdi-1234-auth -b feat/api/qcdi-1234-auth
-```
-
-## _shared/
-
-Local-only files that must not be committed and must not be duplicated per worktree live in `_shared/`, mirroring their path inside the worktree:
-
-```
-_shared/zshenv/init/atuin.secret.zsh
-  -> main/zshenv/init/atuin.secret.zsh   (symlink)
-```
-
-`$DOTFILES/bin/git-shared-link [worktree]` creates these links. The global `post-checkout` hook (`$DOTFILES/.config/git/hooks/post-checkout`, wired up by `core.hooksPath`) runs it on every branch checkout, clone, and `worktree add`. It is idempotent and never overwrites a real file, so **do not create these symlinks by hand** — put the file in `_shared/` and check out the branch.
-
-Anything in `_shared/` must also be ignored by git, or it will show up as untracked in every worktree.
-
-## Removing a worktree
-
-Before `git worktree remove --force`, run `git status --ignored --short` in that worktree. Move any ignored file that is not build output (dependencies, caches, build folders) to `_shared/` first.
+Before removal verify release, branch history and `git status --ignored --short` in that worktree. Preserve unique work and local-only files privately. Share only what every checkout should inherit. Remove a clean, unneeded checkout with `git worktree remove <path>` and verify the remaining list. Resolve refusal before considering forced deletion.

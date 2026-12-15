@@ -1,21 +1,16 @@
 ---
 name: specs
-description: Keep a repo's specs true when code changes. Use when a repo has specs (a docs/specs or spec folder, or numbered requirements) and you change behavior that they describe, or when you write, review or update a spec.
+description: "Trace behavior to specifications and numbered requirements, check drift or update affected claims during an authorized change. Also use for read-only spec reviews."
 ---
 
-# Specs
+# Verify the contract
 
-A change is not done until every spec that covers what you touched is verified true.
+Select the mode before editing. A review reports mismatches. An implementation updates affected claims within scope. A request for a specification produces the requested artifact.
 
-## Steps
+Find relevant requirements by feature, identifier, command, configuration, error and consumer. Follow references from code, docs and tests across the affected boundaries. Identify which text is normative and which describes current behavior.
 
-1. Find the specs that cover the files and behavior you changed. Search by feature name, command name and requirement ids.
-2. Read each claim in those sections against the new code. Run the behavior when a claim is about runtime output.
-3. Patch stale claims in place. Do not rewrite the document.
-4. Keep requirement numbers. If you must renumber, update every reference to the old numbers in the same change.
-5. If the change adds behavior that no spec covers, offer to write a spec for it.
-6. In your report, list the specs that you checked and the specs that you changed.
+For each claim compare intended behavior, current implementation and observable evidence. Run safe examples when the claim concerns runtime output. A mismatch can be a code defect. Preserve the requirement until you establish which side needs to change. Escalate a genuine policy choice with its consequences.
 
-## Parallel agents
+For authorized edits, patch only affected claims, examples and references. Keep stable IDs. Before allocating one, check the current integration base and concurrent work. Recheck uniqueness after integration. If renumbering is unavoidable, update every reference together. Offer a focused addition for uncovered behavior.
 
-Two agents that add requirements at the same time can pick the same number. Before you add a requirement, read the latest number on the main branch, not in your checkout.
+Report the checked sections, changed claims, evidence and remaining uncertainty. Distinguish observed results from source inference.

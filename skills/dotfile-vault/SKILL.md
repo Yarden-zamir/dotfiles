@@ -1,37 +1,16 @@
 ---
 name: dotfile-vault
-description: "Store, list, or load secrets across sops+age dotfiles overlay categories with $DOTFILES/bin/vault. Use when the user asks to save or rotate a secret, puts a token in the clipboard, or when a command needs a stored work or personal credential."
+description: "Use the dotfiles vault for authorized storage, rotation or scoped use of personal and work credentials. Distinguish encrypted storage from local synchronization."
 license: MIT
 ---
 
-# Dotfile vault
+# Keep the value out of the conversation
 
-Use `~/Github/dotfiles/main/bin/vault` (`$DOTFILES/bin/vault`) for all secret operations. Categories come from `~/Github/dotfiles-*/main/secrets/<category>.enc.yaml` and sync to `~/.config/secrets/<category>.zsh` (`0600`).
+Use `$DOTFILES/bin/vault`. Choose the intended private overlay and category. Inspect key names with `vault list` or `vault list <category>` through that executable. Work and personal scopes stay separate. Noninteractive shells need explicit loading. Interactive zsh normally loads personal. A missing cache can make even a read trigger a broader sync. Check whether that effect is in scope before loading it.
 
-Agent and non-interactive shells do not auto-load secrets. Interactive `zsh` loads `personal` only.
+- For a trusted consumer, prefer `"$DOTFILES/bin/vault" run <category> -- <command>` if the process may receive that category. For a single input, use `vault get` only in a direct pipe to an approved stdin consumer. Never emit values, shell dumps, generated files or raw responses.
+- For an authorized update, verify the destination, expected identity and suitability without displaying the value. Use a scoped key name that other CLIs will not pick up automatically. Use the approved secret input mechanism and stdin for `vault set <category> <NAME>`. Use clipboard input only when explicitly designated for that value. Keep plaintext out of arguments, history, logs, Git and chat.
+- The encrypted source is `secrets/<category>.enc.yaml` in the private overlay. Local generation writes `~/.config/secrets/<category>.zsh` with mode `0600`. A failed sync can follow a successful encrypted write. Compare file state before and after, then check the intended consumer without revealing the value. Changed ciphertext alone cannot confirm a working rotation.
+- If local generation failed, identify its scope and repair only the authorized step. Preserve working access until replacement is verified. If delivery includes a commit, inspect existing edits and stage only the intended encrypted file in its owning overlay. Never include unrelated rotations.
 
-## Commands
-
-```sh
-# Discover categories and key names (does not decrypt)
-$DOTFILES/bin/vault list
-$DOTFILES/bin/vault list <category>
-
-# Run a command with one category loaded into that process only (preferred)
-$DOTFILES/bin/vault run <category> -- <command> [args...]
-
-# Pipe one secret value into a tool's stdin
-$DOTFILES/bin/vault get <category> <NAME> | <command>
-
-# Store or rotate a secret from stdin (never argv), then re-sync
-pbpaste | $DOTFILES/bin/vault set <category> <NAME>
-```
-
-## Rules
-
-- Never print a secret value or read `~/.config/secrets/*.zsh` into chat or logs.
-- Prefer `vault run` so secret values stay out of agent output. Use `vault get` only when piping straight into a command.
-- Pass new secret values on stdin only, never in command arguments.
-- In `personal`, avoid names that CLIs read automatically (such as `ANTHROPIC_API_KEY`); use a scoped name like `T3CODE_EVAL_ANTHROPIC_API_KEY`.
-- Before storing a value, verify what it is without printing it (for example with a read-only API call).
-- Commit the updated `.enc.yaml` inside its private overlay only.
+Report the verified stage and any unresolved consumer or sync failure.

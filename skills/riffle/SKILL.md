@@ -1,41 +1,43 @@
 ---
 name: riffle
-description: Read the user's Riffle data (profiles such as dev and games, feed changes, shelf items, notes) from riffle.yarden-zamir.com through agent access, read only by default. Use when the user asks about their Riffle (formerly changelorg), their feed, desk or shelf, asks to build something from those items, or asks to change sources, profiles, or shelf items. The first use needs one browser approval by the user.
+description: Read or change the user's Riffle (formerly changelorg) feed, desk, shelf, notes, sources and profiles through the CLI. Use for work based on their Riffle items. Default to read access.
 license: MIT
 ---
 
 # Riffle
 
-Read the data through the Riffle CLI. Do not ask the user for cookies, tokens, exports, or console snippets.
+Use `riffle api` for the account on the server. The CLI's separate `sources` and `changes` commands use a local database. For a request based entirely on supplied data, skip sign-in.
 
-Run the CLI as `uvx --from git+https://github.com/Yarden-zamir/riffle riffle`. This file calls it `riffle`.
+Use the installed CLI or `uvx --from "$RIFFLE_CLI" riffle`. Set `RIFFLE_CLI` to the package spec from the project's Agent Access instructions or the local Riffle checkout path. Below, `riffle` means that command. For a different server, set `RIFFLE_SERVER` to its origin throughout.
 
-## Steps
+## Decide what access the task needs
 
-1. Run `riffle auth status`. If it exits `0` and shows the access that the task needs, go to step 4.
-2. Run `riffle auth login --name "<agent> on <machine>"` in the background. If the task changes data, add `--write`. It prints a link and a code, then waits up to 10 minutes.
-3. Send the user the link and the code. Tell the user to open the link in the usual browser, compare the code, and approve. Wait until the command exits. If it exits `1`, report its message.
-4. Read data with `riffle api "<path>"`. Put the path in quotes, because it contains `&`.
-5. With write access, change data with `riffle api -X PATCH "/changes/<id>" -d '{"saved": true}'`. `POST` and `DELETE` work the same way.
+1. Run `riffle auth status`. On exit 0, check the account, origin and access. Reuse sufficient access. Keep read tasks read-only even with a write grant. Investigate connection or account errors before a new login.
+2. Use read access for GET requests. Only request `--write` for required POST, PATCH or DELETE calls. This includes POST discovery and preview, even though neither saves a source. A read grant gets 403 on writes.
+3. For missing, expired, revoked or insufficient access, start `riffle auth login --name "<agent> on <machine>"` in the background. Add `--write` only as above. Give the user the approval link and comparison code privately. Ask them to open it in their usual browser, check the code and scope, then approve. The CLI waits up to ten minutes. Verify success with `auth status`. On failure, report the safe error and stop.
 
-## Paths
+Never ask for cookies, tokens, exports or console snippets. Leave the token in the CLI's credentials store. Never print or copy it. The user can revoke an agent from the site's GitHub account menu. For an explicit local revocation, `riffle auth logout` revokes this machine's grant for that server.
 
-- `/profiles`: profile names and enabled source counts. Take profile names from here. Do not guess them.
-- `/changes?profile=<name>&since=10d&include_dismissed=true&limit=500`: the changes of one profile.
-- `/changes?saved=true&since=30d`: shelf items only.
-- `/sources`: the subscriptions, including disabled ones.
-- `/me`: the account.
-- `POST /shares` with `{"profile": "<name>"}`: create the share link of a profile, or get the existing one. The link is `https://riffle.yarden-zamir.com/share/<token>`. Anyone with the link can see and import the enabled sources.
-- `DELETE /shares/<token>`: stop sharing. `/profiles` shows the `share_token` of each shared profile.
+## Read the right set
 
-`since` takes a duration such as `24h` or `10d`, or an ISO date. `until` sets the window end. Without `include_dismissed=true`, items that the user cleared stay hidden.
-Each change has `title`, `url`, `summary`, `content`, `published_at`, `source_name`, `source_profile`, `saved`, `dismissed`, and `note`.
+Use `riffle api "<path>"`. Quote paths and URL-encode query values. Get profile names and enabled counts from `/profiles`. Keep its share tokens private. Use `/me` for identity and `/sources` for subscriptions, including disabled sources. The feed includes only enabled sources.
 
-## Rules
+| Requested view | Query for an example window |
+| --- | --- |
+| Desk | `/changes?profile=<name>&since=10d&saved=false&limit=500` |
+| Shelf | `/changes?profile=<name>&since=30d&saved=true&limit=500` |
+| Entire profile, including cleared items | `/changes?profile=<name>&since=10d&include_dismissed=true&limit=500` |
 
-- A read token gets `403` on writes. Ask for `--write` only when the task changes data.
-- Before a write that deletes data or changes many items, confirm the change with the user.
-- If a response holds exactly 500 items, the window is cut. Split the window with `since` and `until`.
-- If a command reports an expired or revoked token, do steps 2 and 3 again.
-- The token lives in `~/.config/riffle/credentials.json`. Never print it, and never copy it into files, chats, or commits.
-- The user revokes agents in the GitHub account menu on the site. `riffle auth logout` revokes the token of this machine.
+Use the requested window. Omit `profile` for all profiles. Omit `saved` for both queues. Cleared items stay hidden unless `include_dismissed=true`. Match `id`, `source_name`, `source_profile`, `title`, `url` and `published_at`. Use `summary` or `content` for the story. Keep `note`, `saved` and `dismissed` private to the requested task.
+
+The default limit is 100. Start complete reads with `limit=500`. A full page can hide more rows. `since` takes a duration like `24h` or an ISO timestamp. `until` takes an ISO timestamp. Fix both endpoints with explicit offsets before you split a window. Halve each full window and retain the filters. Both endpoints count, so deduplicate by change ID. If a single timestamp fills a page, narrow by `source_id` where possible. Report unresolved gaps and withhold exact totals or whole-set writes.
+
+## Change only the requested data
+
+Resolve the actual targets first. For deletions or bulk changes, verify the affected set and consequences against the authorized scope. Ask only if scope or authority remains unclear. Deleting a source also removes cached items and notes. Deleting a profile removes its sources, their items and its share.
+
+- To shelve one item, use `riffle api -X PATCH "/changes/<id>" -d '{"saved":true}'`. Patch only intended fields. A dismissed item stays hidden until restored with `dismissed: false`. Clearing a note is a separate deletion.
+- Use `POST /profiles` with `{"name":"<name>"}` to create a profile. Use `PATCH /profiles/<name>` to rename it. Use `POST /sources` for new subscriptions and `PATCH /sources/<id>` for edits. Match the plugin's configuration and target profile.
+- Share only on request. Anyone with the link can view and import enabled sources. `POST /shares` with `{"profile":"<name>"}` returns a new or existing token for `<origin>/share/<token>`. To revoke, match the profile's `share_token` and use `DELETE /shares/<token>`. Disclose links only to the intended audience.
+
+Check the resulting state through the relevant read, including dismissed items when needed. If the outcome is uncertain, read before retrying. Report partial changes separately.
