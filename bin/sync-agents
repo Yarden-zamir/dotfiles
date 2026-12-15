@@ -1,8 +1,9 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
+# dependencies = ["tomlkit==0.15.3"]
 # ///
-"""Idempotently wire shared base skills, global base prompts, and AI-SDLC Copilot hooks across harnesses."""
+"""Sync shared prompts, skills, harness settings and AI-SDLC Copilot hooks."""
 
 from __future__ import annotations
 
@@ -10,6 +11,9 @@ import json
 import pathlib
 import shutil
 import sys
+import tempfile
+
+import tomlkit
 
 HOME = pathlib.Path.home()
 DOTFILES = HOME / "Github" / "dotfiles" / "main"
@@ -19,6 +23,8 @@ KEYBINDINGS = DOTFILES / ".claude" / "keybindings.json"
 T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
 AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 PI_AGENT = HOME / ".pi" / "agent"
+CODEX_HOME = HOME / ".codex"
+CODEX_LIMITS = {"model_context_window": 500_000, "tool_output_token_limit": 5_000}
 
 SKILL_TARGET_DIRS = [
     HOME / ".agents" / "skills",
@@ -85,8 +91,9 @@ def sync_global_prompts() -> None:
     ensure_symlink(HOME / ".claude" / "keybindings.json", pathlib.Path("../Github/dotfiles/main/.claude/keybindings.json"))
     if (HOME / ".claude-work").is_dir():
         ensure_symlink(HOME / ".claude-work" / "CLAUDE.md", HOME / ".claude" / "CLAUDE.md")
-    if (HOME / ".codex").is_dir():
-        ensure_symlink(HOME / ".codex" / "AGENTS.md", CLAUDE_MD)
+    if CODEX_HOME.is_dir() or shutil.which("codex"):
+        ensure_symlink(CODEX_HOME / "AGENTS.md", CLAUDE_MD)
+        sync_codex_limits()
     if (HOME / ".copilot").is_dir():
         ensure_symlink(HOME / ".copilot" / "copilot-instructions.md", CLAUDE_MD)
     if T3_AGY_DIR.is_dir():
@@ -99,6 +106,30 @@ def sync_global_prompts() -> None:
         PI_AGENT.mkdir(parents=True, exist_ok=True)
         ensure_symlink(PI_AGENT / "AGENTS.md", CLAUDE_MD)
         sync_pi_skills()
+
+
+def sync_codex_limits() -> None:
+    """Merge only the two root keys. Codex manages plugins and other settings here."""
+    path = CODEX_HOME / "config.toml"
+    if path.is_symlink():
+        raise RuntimeError(f"Refusing to replace linked config {path}")
+    original = path.read_bytes() if path.exists() else None
+    config = tomlkit.parse(original or b"")
+    config.update(CODEX_LIMITS)
+    updated = tomlkit.dumps(config).encode()
+    if updated == original:
+        return
+    file = tempfile.NamedTemporaryFile(dir=CODEX_HOME, delete=False)
+    temp = pathlib.Path(file.name)
+    try:
+        with file:
+            file.write(updated)
+        if path.is_symlink() or (path.read_bytes() if path.exists() else None) != original:
+            raise RuntimeError(f"{path} changed during sync. Run sync-agents again.")
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+    print(f"updated Codex limits in {path}")
 
 
 def sync_pi_skills() -> None:

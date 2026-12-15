@@ -169,6 +169,13 @@ For a mixed document, choose by section. A README can explain a feature to a per
 Run `./bin/sync-agents` after adding skills. Existing links pick up edits directly.
 On this Mac, `make check` verifies the prompt links and checks both shared skill directories against the portable skills in this checkout.
 
+When Codex is installed or `~/.codex` exists, `./bin/sync-agents` sets two global defaults
+in `~/.codex/config.toml`. It sets `model_context_window` to 500,000 tokens and
+`tool_output_token_limit` to a budget of 5,000 tokens per result in conversation history.
+Codex can add room for formatting and cap the window at the model maximum. The sync preserves other
+settings, including profile overrides, plugins and compaction settings. Start a
+fresh session to pick up the defaults.
+
 ## Also here
 
 - [`.claude/`](.claude) and [`skills/`](skills): shared base instructions
