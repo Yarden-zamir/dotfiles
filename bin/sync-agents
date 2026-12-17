@@ -10,6 +10,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import os
 import pathlib
 import shutil
 import sys
@@ -159,66 +160,168 @@ def sync_global_prompts() -> None:
     ensure_symlink(HOME / ".claude" / "CLAUDE.md", pathlib.Path("../Github/dotfiles/main/.claude/CLAUDE.md"))
     ensure_symlink(HOME / ".claude" / "keybindings.json", pathlib.Path("../Github/dotfiles/main/.claude/keybindings.json"))
     if (HOME / ".claude-work").is_dir():
-        ensure_symlink(HOME / ".claude-work" / "CLAUDE.md", HOME / ".claude" / "CLAUDE.md")
-    if CODEX_HOME.is_dir() or shutil.which("codex"):
-        ensure_symlink(CODEX_HOME / "AGENTS.md", CLAUDE_MD)
-        sync_codex_limits()
-    if (HOME / ".copilot").is_dir():
-        ensure_symlink(HOME / ".copilot" / "copilot-instructions.md", CLAUDE_MD)
+        for name in ("CLAUDE.md", "skills", "keybindings.json"):
+            link = HOME / ".claude-work" / name
+            if name != "skills" or link.is_symlink() or not link.is_dir():
+                ensure_symlink(link, HOME / ".claude" / name)
+    ensure_symlink(CODEX_HOME / "AGENTS.md", CLAUDE_MD)
+    ensure_symlink(HOME / ".copilot" / "copilot-instructions.md", CLAUDE_MD)
     if T3_AGY_DIR.is_dir():
         for profile in sorted(T3_AGY_DIR.iterdir()):
             cfg = profile / "config"
             if cfg.is_dir():
                 ensure_symlink(cfg / "GEMINI.md", HOME / ".gemini" / "config" / "GEMINI.md")
                 ensure_symlink(cfg / "skills", HOME / ".gemini" / "config" / "skills")
-    if PI_AGENT.is_dir() or shutil.which("pi"):
-        PI_AGENT.mkdir(parents=True, exist_ok=True)
-        ensure_symlink(PI_AGENT / "AGENTS.md", CLAUDE_MD)
-        sync_pi_skills()
+    ensure_symlink(PI_AGENT / "AGENTS.md", CLAUDE_MD)
 
 
-def sync_codex_limits() -> None:
-    """Merge only the two root keys. Codex manages plugins and other settings here."""
-    path = CODEX_HOME / "config.toml"
+# Only suppress the selected skills. Keep the user's account and connector access.
+SYNCED_EXCLUSIONS = (
+    "artifact-emulator", "docs", "docx", "google-workspace", "morning",
+    "pdf", "pptx", "setup-writing-style", "skill-creator", "xlsx",
+)
+COPILOT_EXCLUSIONS = (
+    "csharp-expert", "csharp-refactoring", "dotnet-breaking-changes", "msbuild",
+    "setup-local-sdk", "customize-cloud-agent", "github-pr-media", "pr-stack",
+)
+CODEX_PLUGINS = ("documents", "pdf", "presentations", "spreadsheets")
+CODEX_SKILLS = (*CODEX_PLUGINS, "excel-live-control", *(
+    f"google-drive:{name}" for name in (
+        "google-docs", "google-drive", "google-drive-comments", "google-sheets", "google-slides",
+    )
+))
+
+
+def overlay_settings() -> tuple[list[str], list[str], dict, bool]:
+    denied = ["claude-artifacts", "claude.ai Microsoft Learn", "claude.ai Google Calendar", "claude.ai Asana (2)"]
+    disabled = ["cowork-plugin-management@synced"]
+    servers = {}
+    work = (HOME / ".claude-work").is_dir()
+    for path in sorted(GITHUB.glob("dotfiles-*/main/agent-settings.json")):
+        data = json.loads(path.read_text())
+        if (not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict)
+                or not isinstance(data.get("claudeWork", False), bool)):
+            raise ValueError(f"Invalid agent settings: {path}")
+        work = work or data.get("claudeWork", False)
+        for key, target in (("claudeDeniedServers", denied), ("claudeDisabledPlugins", disabled)):
+            items = data.get(key, [])
+            if not isinstance(items, list) or not all(isinstance(s, str) and s for s in items):
+                raise ValueError(f"Expected a list of names for {key} in {path}")
+            target.extend(items)
+        for name, command in data.get("mcp", {}).items():
+            if not isinstance(command, str) or not command or pathlib.Path(command).is_absolute():
+                raise ValueError(f"Expected a relative executable path for {name!r} in {path}")
+            launcher = (path.parent / command).resolve()
+            if name in servers or not name or not launcher.is_relative_to(path.parent.resolve()):
+                raise ValueError(f"Invalid or duplicate MCP entry {name!r} in {path}")
+            if not launcher.is_file() or not os.access(launcher, os.X_OK):
+                raise ValueError(f"Missing executable: {launcher}")
+            servers[name] = {"command": str(launcher), "enabled": True}
+    return denied, disabled, servers, work
+
+
+def config_bytes(path: pathlib.Path) -> bytes | None:
     if path.is_symlink():
         raise RuntimeError(f"Refusing to replace linked config {path}")
-    original = path.read_bytes() if path.exists() else None
-    config = tomlkit.parse(original or b"")
-    config.update(CODEX_LIMITS)
-    updated = tomlkit.dumps(config).encode()
+    return path.read_bytes() if path.exists() else None
+
+
+def update_file(path, original, updated, check):
     if updated == original:
         return
-    file = tempfile.NamedTemporaryFile(dir=CODEX_HOME, delete=False)
+    if check:
+        raise RuntimeError(f"Agent preferences out of date: {path}. Run ./bin/sync-agents")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    file = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     temp = pathlib.Path(file.name)
     try:
         with file:
             file.write(updated)
-        if path.is_symlink() or (path.read_bytes() if path.exists() else None) != original:
+        if config_bytes(path) != original:
             raise RuntimeError(f"{path} changed during sync. Run sync-agents again.")
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
-    print(f"updated Codex limits in {path}")
+    print(f"updated {path}")
 
 
-def sync_pi_skills() -> None:
-    """Pi reads ~/.agents/skills itself; add the claude.ai synced skills, which live only in ~/.claude/skills.
+def extend_unique(settings, key, items):
+    entries = settings.setdefault(key, [])
+    if not isinstance(entries, list):
+        raise ValueError(f"{key} must be an array")
+    for item in items:
+        if item not in entries:
+            entries.append(item)
 
-    Pi writes its own keys (lastChangelogVersion) to settings.json, so merge one key instead of linking the file.
-    """
-    synced = HOME / ".claude" / "skills" / "synced"
-    if not synced.is_dir():
-        return
-    settings_path = PI_AGENT / "settings.json"
-    settings = json.loads(settings_path.read_text()) if settings_path.is_file() else {}
-    skills = settings.get("skills", [])
-    if not isinstance(skills, list):
-        raise RuntimeError(f"{settings_path}: skills must be a list of paths")
-    if str(synced) in skills:
-        return
-    settings["skills"] = [*skills, str(synced)]
-    settings_path.write_text(json.dumps(settings, indent=2) + "\n")
-    print(f"added {synced} to {settings_path} skills")
+
+def sync_settings(check=False):
+    denied, disabled, servers, work = overlay_settings()
+    profiles = [".claude", ".copilot", ".pi/agent"]
+    if work:
+        profiles.append(".claude-work")
+    for profile in profiles:
+        path = HOME / profile / "settings.json"
+        original = config_bytes(path)
+        settings = json.loads(original) if original is not None else {}
+        if profile == ".copilot":
+            extend_unique(settings, "disabledMcpServers", ["github-mcp-server"])
+            extend_unique(settings, "disabledSkills", COPILOT_EXCLUSIONS)
+        elif profile == ".pi/agent":
+            synced = HOME / ".claude" / "skills" / "synced"
+            if synced.is_dir() and str(synced) not in settings.get("skills", []):
+                settings.setdefault("skills", []).insert(0, str(synced))
+            extend_unique(settings, "skills", (
+                f"!**/.claude/skills/synced/*/{name}/SKILL.md" for name in SYNCED_EXCLUSIONS
+            ))
+        else:
+            extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in denied))
+            for plugin in disabled:
+                settings.setdefault("enabledPlugins", {})[plugin] = False
+            for name in SYNCED_EXCLUSIONS:
+                for prefix in ("", "anthropic-skills:"):
+                    settings.setdefault("skillOverrides", {})[prefix + name] = "off"
+        if original is None or settings != json.loads(original):
+            update_file(path, original, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode(), check)
+
+    path = CODEX_HOME / "config.toml"
+    original = config_bytes(path)
+    config = tomlkit.parse(original if original is not None else b"")
+    for key, value in CODEX_LIMITS.items():
+        if config.get(key) != value:
+            config[key] = value
+    config.setdefault("plugins", {})
+    for plugin in CODEX_PLUGINS:
+        key = plugin + "@openai-primary-runtime"
+        config["plugins"].setdefault(key, {})
+        if config["plugins"][key].get("enabled") is not False:
+            config["plugins"][key]["enabled"] = False
+    config.setdefault("skills", {})
+    config["skills"].setdefault("config", tomlkit.aot())
+    entries = config["skills"]["config"]
+    for name in CODEX_SKILLS:
+        matches = [entry for entry in entries if entry.get("name") == name and "path" not in entry]
+        if matches:
+            for entry in matches:
+                if entry.get("enabled") is not False:
+                    entry["enabled"] = False
+        else:
+            entries.append({"name": name, "enabled": False})
+    update_file(path, original, tomlkit.dumps(config).encode(), check)
+
+    # Pi receives T3's own tools but needs native registration for extra servers.
+    path = PI_AGENT / "extensions" / "dotfiles-mcp.ts"
+    original = config_bytes(path)
+    marker = b"// Generated by sync-agents. Edit the overlay agent-settings.json.\n"
+    if original is not None and not original.startswith(marker):
+        raise RuntimeError(f"Refusing to overwrite unmanaged extension {path}")
+    if servers or original is not None:
+        code = 'import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";\n'
+        code += "export default function register(pi: ExtensionAPI) {\n"
+        for name, spec in servers.items():
+            pi_spec = {"command": spec["command"]}
+            code += f"  pi.registerMcpServer({json.dumps(name)}, {json.dumps(pi_spec)});\n"
+        code += "}\n"
+        update_file(path, original, marker + code.encode(), check)
 
 
 def sync_aisdlc_copilot() -> None:
@@ -263,9 +366,17 @@ def main() -> int:
     if sys.argv[1:] == ["--check-antigravity"]:
         sync_antigravity(discover_skill_sources(), check=True)
         return 0
+    if sys.argv[1:] == ["--check-settings"]:
+        sync_settings(check=True)
+        return 0
+    if sys.argv[1:] == ["--t3-mcp"]:
+        _, _, servers, _ = overlay_settings()
+        print(json.dumps(servers, indent=2))
+        return 0
     if sys.argv[1:]:
-        raise SystemExit("usage: sync-agents [--check-antigravity]")
+        raise SystemExit("usage: sync-agents [--check-antigravity | --check-settings | --t3-mcp]")
     count = sync_skills()
+    sync_settings()
     sync_global_prompts()
     sync_aisdlc_copilot()
     print(f"synced {count} shared base skills, global prompts, and AI-SDLC Copilot wiring")

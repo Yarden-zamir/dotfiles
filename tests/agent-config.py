@@ -344,6 +344,8 @@ def main() -> int:
     check_unfolded_dirs(errors)
     check_base_prompts(errors)
     check_skills(errors)
+    if subprocess.run([DOTFILES / "bin/sync-agents", "--check-settings"]).returncode:
+        fail(errors, "Managed agent preferences differ from the installed settings")
     check_settings_and_mcps(errors)
     check_t3_aisdlc(errors)
     check_shell_and_stow(errors)

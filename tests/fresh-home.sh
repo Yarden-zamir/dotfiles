@@ -87,6 +87,7 @@ printf '[invalid\n' > "$config"
 if ./bin/sync-agents 2> "$HOME/error"; then exit 1; fi
 grep -Fxq '[invalid' "$config"
 mv "$HOME/original.toml" "$config"
+uv run --offline --no-project tests/agent-settings.py "$overlay"
 rm "$HOME/.agents/skills/dotfiles"
 ln -s "$HOME/external" "$HOME/.agents/skills/dotfiles"
 if ./bin/sync-agents 2> "$HOME/error"; then exit 1; fi

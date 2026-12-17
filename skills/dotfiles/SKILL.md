@@ -31,4 +31,6 @@ Use `pre-init`, `init` or `post-init` inside the shell folder. Name LaunchAgents
 - Changed prompt, skill or supporting file — Run `./bin/sync-agents` to refresh Antigravity’s private copies. Edit the source files. Inspect `bin/sync-agents` for profile and hook changes before using it. `make sync` also refreshes secrets. Reserve full sync for tasks covering both.
 - LaunchAgent — Validate the plist and inspect the loaded job. For a new authorized job use `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`. Verify the job and effect. Preserve the prior job until replacement is ready.
 
+For an authorized T3 environment setup, compare `./bin/sync-agents --t3-mcp` with `t3_mcp_servers_read`. Apply missing or changed managed entries through `t3_mcp_server_update`. Preserve unrelated servers and stored credentials. Verify a read-only call in a fresh session, including Pi when enabled.
+
 Run `make check` in the public repo. Separate existing failures from regressions. Inspect staged public changes for private data. Deliver only the intended files in each owning repo.
