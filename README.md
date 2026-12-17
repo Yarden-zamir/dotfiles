@@ -179,8 +179,12 @@ fresh session to pick up the defaults.
 ## Also here
 
 - [`.claude/`](.claude) and [`skills/`](skills): shared base instructions
-  ([`CLAUDE.md`](.claude/CLAUDE.md), linked into Codex, Antigravity,
+  ([`CLAUDE.md`](.claude/CLAUDE.md), linked into Codex,
   Copilot CLI and Pi), shared base skills, and Claude Code keybindings.
+- Antigravity rejects native reads of links into dotfiles. After changing a skill,
+  its assets or the shared instructions, run `./bin/sync-agents` to refresh
+  its private copy in `~/.local/share/antigravity-prompts/current`. Edit the
+  sources. Sync refuses to overwrite local changes in the generated tree.
 - [`.pi/agent/mcp.json`](.pi/agent/mcp.json): Pi's MCP servers (no tokens).
   `make sync` links the base prompt into `~/.pi/agent/AGENTS.md` and adds the
   claude.ai synced skills to Pi's `skills` setting. Pi reads `~/.agents/skills`

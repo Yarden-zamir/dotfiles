@@ -17,6 +17,7 @@ import yaml
 HOME = pathlib.Path.home()
 DOTFILES = HOME / "Github" / "dotfiles" / "main"
 CLAUDE_MD = (DOTFILES / ".claude" / "CLAUDE.md").resolve()
+AGY_SNAPSHOT = (HOME / ".local" / "share" / "antigravity-prompts" / "current").resolve()
 T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
 AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 
@@ -65,6 +66,9 @@ def check_base_prompts(errors: list[str]) -> None:
     for target in targets:
         if not target.exists():
             fail(errors, f"Missing base prompt: {target}")
+        elif target.name == "GEMINI.md":
+            if target.resolve() != AGY_SNAPSHOT / target.name or target.read_bytes() != CLAUDE_MD.read_bytes():
+                fail(errors, f"Missing or stale Antigravity prompt: {target}")
         elif target.resolve() != CLAUDE_MD:
             fail(errors, f"Base prompt {target} resolves to {target.resolve()}, expected {CLAUDE_MD}")
 
@@ -96,15 +100,9 @@ def check_skills(errors: list[str]) -> None:
     claude_skills = HOME / ".claude" / "skills"
     gemini_skills = HOME / ".gemini" / "config" / "skills"
 
-    if gemini_skills.resolve() != agents_skills.resolve():
-        fail(errors, f"{gemini_skills} resolves to {gemini_skills.resolve()}, expected {agents_skills.resolve()}")
-
-    if T3_AGY_DIR.is_dir():
-        for profile in sorted(T3_AGY_DIR.iterdir()):
-            cfg_skills = profile / "config" / "skills"
-            if cfg_skills.exists() or cfg_skills.is_symlink():
-                if cfg_skills.resolve() != agents_skills.resolve():
-                    fail(errors, f"{cfg_skills} resolves to {cfg_skills.resolve()}, expected {agents_skills.resolve()}")
+    for directory in [gemini_skills, *(cfg / "skills" for cfg in T3_AGY_DIR.glob("*/config"))]:
+        if directory.resolve() != AGY_SNAPSHOT / "skills":
+            fail(errors, f"Antigravity needs a materialized skill tree: {directory}")
 
     def collect_skills(directory: pathlib.Path) -> set[str]:
         names: set[str] = set()
@@ -131,6 +129,11 @@ def check_skills(errors: list[str]) -> None:
 
     agents_set = collect_skills(agents_skills)
     claude_set = collect_skills(claude_skills)
+    gemini_set = collect_skills(gemini_skills)
+    if gemini_set != agents_set:
+        fail(errors, f"Antigravity skills differ: {sorted(gemini_set ^ agents_set)}")
+    if subprocess.run([DOTFILES / "bin/sync-agents", "--check-antigravity"]).returncode:
+        fail(errors, "Antigravity snapshot verification failed")
     # Both installs can miss the same new skill. External skills depend on separate installations.
     for source in (DOTFILES / "skills").iterdir():
         if source.is_symlink() or source.name.startswith(".") or not (source / "SKILL.md").is_file():

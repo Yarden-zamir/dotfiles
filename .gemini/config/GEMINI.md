@@ -1,1 +1,1 @@
-../../.claude/CLAUDE.md
+../../../../../.local/share/antigravity-prompts/current/GEMINI.md

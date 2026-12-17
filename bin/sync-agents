@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
 import json
 import pathlib
 import shutil
@@ -65,6 +67,72 @@ def discover_skill_sources() -> dict[str, pathlib.Path]:
     return skills
 
 
+def snapshot_digest(root: pathlib.Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise RuntimeError(f"Unexpected link in Antigravity snapshot: {path}")
+        if "__pycache__" in path.parts and path.suffix == ".pyc":
+            continue
+        if path.is_file():
+            digest.update(str(path.relative_to(root)).encode() + b"\0")
+            digest.update(str(path.stat().st_mode).encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def sync_antigravity(skills: dict[str, pathlib.Path], *, check: bool = False) -> None:
+    # Native read_file rejects paths resolving inside dotfiles, even after discovery.
+    # Keep a private generated tree outside Stow and all provider profiles.
+    for entry in (HOME / ".agents" / "skills").iterdir():
+        if not entry.name.startswith(".") and entry.name not in PRESERVED_NAMES and (entry / "SKILL.md").is_file():
+            skills.setdefault(entry.name, entry)
+    root = HOME / ".local" / "share" / "antigravity-prompts"
+    if root.is_symlink():
+        raise RuntimeError(f"Refusing linked directory {root}")
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if root.stat().st_mode & 0o077:
+        raise RuntimeError(f"Expected private directory {root}")
+    with (root / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        publish_snapshot(root, skills, check=check)
+
+
+def publish_snapshot(root: pathlib.Path, skills: dict[str, pathlib.Path], *, check: bool) -> None:
+    live = root / "current"
+    previous = None
+    if live.is_symlink():
+        previous = root / live.readlink()
+        if previous.parent != root or previous.is_symlink() or not previous.is_dir() or (
+            previous.name != "snapshot-" + snapshot_digest(previous)
+        ):
+            raise RuntimeError(f"Refusing to replace unmanaged or edited {live}")
+    elif live.exists():
+        raise RuntimeError(f"Refusing to replace unmanaged or edited {live}")
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        stage = pathlib.Path(tmp) / "next"
+        (stage / "skills").mkdir(parents=True)
+        shutil.copy(CLAUDE_MD, stage / "GEMINI.md")
+        for name, source in skills.items():
+            shutil.copytree(
+                source.resolve(), stage / "skills" / name, symlinks=True,
+                ignore=shutil.ignore_patterns(".*", "__pycache__", "*.pyc", "node_modules", "target", "build", "dist"),
+            )
+        target = root / ("snapshot-" + snapshot_digest(stage))
+        if previous == target:
+            return
+        if check:
+            raise RuntimeError("Stale Antigravity files. Run ./bin/sync-agents")
+        if target.is_symlink() or target.exists():
+            raise RuntimeError(f"Refusing to replace existing {target}")
+        stage.rename(target)
+        pointer = pathlib.Path(tmp) / "current"
+        pointer.symlink_to(target.name)
+        pointer.replace(live)
+        if previous is not None:
+            shutil.rmtree(previous)
+
+
 def sync_skills() -> int:
     skills = discover_skill_sources()
     for target_dir in SKILL_TARGET_DIRS:
@@ -82,6 +150,7 @@ def sync_skills() -> int:
                 print(f"pruned {existing}")
         for name, src in sorted(skills.items()):
             ensure_symlink(target_dir / name, src)
+    sync_antigravity(skills)
     return len(skills)
 
 
@@ -191,6 +260,11 @@ def sync_aisdlc_copilot() -> None:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--check-antigravity"]:
+        sync_antigravity(discover_skill_sources(), check=True)
+        return 0
+    if sys.argv[1:]:
+        raise SystemExit("usage: sync-agents [--check-antigravity]")
     count = sync_skills()
     sync_global_prompts()
     sync_aisdlc_copilot()

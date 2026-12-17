@@ -28,7 +28,7 @@ Use `pre-init`, `init` or `post-init` inside the shell folder. Name LaunchAgents
 
 - Existing link — Verify the intended bytes through each consumer. For generated output, change the producer and regenerate through its supported path.
 - New home link — Inspect `make stow-dry-run` in `$DOTFILES`. Apply `make stow` only if all changes are in scope. To narrow to an overlay, preview `stow -n -v --no-folding --dir <overlay>/main --target ~ home` first. Resolve collisions without replacing unrelated files.
-- New skill — Inspect `bin/sync-agents` for profile and hook changes before using it. `make sync` also refreshes secrets. Reserve full sync for tasks covering both.
+- Changed prompt, skill or supporting file — Run `./bin/sync-agents` to refresh Antigravity’s private copies. Edit the source files. Inspect `bin/sync-agents` for profile and hook changes before using it. `make sync` also refreshes secrets. Reserve full sync for tasks covering both.
 - LaunchAgent — Validate the plist and inspect the loaded job. For a new authorized job use `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`. Verify the job and effect. Preserve the prior job until replacement is ready.
 
 Run `make check` in the public repo. Separate existing failures from regressions. Inspect staged public changes for private data. Deliver only the intended files in each owning repo.

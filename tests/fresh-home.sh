@@ -12,6 +12,8 @@ overlay="$HOME/Github/dotfiles-example/main"
 mkdir -p "$repo" "$overlay/home/.config/example" "$HOME/.agents/skills" "$HOME/.config/secrets"
 git ls-files -z | tar -cf - --null -T - | tar -xf - -C "$repo"
 touch "$overlay/home/.config/example/config"
+mkdir "$HOME/external"
+echo external > "$HOME/external/SKILL.md"
 ln -s "$HOME/external" "$HOME/.agents/skills/external"
 ln -s "$repo/skills/removed" "$HOME/.agents/skills/removed"
 echo local > "$HOME/.config/secrets/local.zsh"
@@ -26,6 +28,11 @@ enabled = true
 [profiles.small]
 tool_output_token_limit = 1000
 TOML
+mkdir -p "$overlay/skills/example" "$HOME/.t3/userdata/providers/antigravity/test/config"
+echo example > "$overlay/skills/example/SKILL.md"
+touch "$overlay/skills/example/.private"
+chmod +x "$overlay/skills/example/SKILL.md"
+agy="$HOME/.gemini/config/skills"
 for pass in 1 2; do
   make stow sync
   grep -qx '# Keep local preferences.' "$config"
@@ -38,12 +45,34 @@ for pass in 1 2; do
     test -d "$HOME/$dir" && test ! -L "$HOME/$dir" || exit 1
   done
   test -L "$HOME/.config/example/config"
-  test "$HOME/.gemini/config/skills" -ef "$HOME/.agents/skills"
+  test "$agy" -ef "$HOME/.local/share/antigravity-prompts/current/skills"
+  test "$agy" -ef "$HOME/.t3/userdata/providers/antigravity/test/config/skills"
+  test ! -L "$agy/dotfiles"
+  cmp "$agy/dotfiles/SKILL.md" skills/dotfiles/SKILL.md
+  cmp "$HOME/.gemini/config/GEMINI.md" .claude/CLAUDE.md
+  test -x "$agy/example/SKILL.md"
+  test ! -e "$agy/example/.private"
   test ! -e "$HOME/skills"
   test -L "$HOME/.agents/skills/external"
   test ! -L "$HOME/.agents/skills/removed"
   grep -qx local "$HOME/.config/secrets/local.zsh"
 done
+grep -qx external "$agy/external/SKILL.md"
+./bin/sync-agents --check-antigravity
+echo helper > "$overlay/skills/example/helper.js"
+if ./bin/sync-agents --check-antigravity 2> "$HOME/error"; then exit 1; fi
+grep -q 'Stale Antigravity' "$HOME/error"
+echo updated > "$overlay/skills/example/SKILL.md"
+./bin/sync-agents
+grep -qx updated "$agy/example/SKILL.md"
+rm -r "$overlay/skills/example"
+./bin/sync-agents
+test ! -e "$agy/example"
+echo local > "$agy/local"
+if ./bin/sync-agents 2> "$HOME/error"; then exit 1; fi
+grep -q 'unmanaged or edited' "$HOME/error"
+grep -qx local "$agy/local"
+rm "$agy/local"
 rm "$config"
 ./bin/sync-agents
 grep -qx 'model_context_window = 500000' "$config"
