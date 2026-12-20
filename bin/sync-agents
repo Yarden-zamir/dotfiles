@@ -235,7 +235,10 @@ CODEX_SKILLS = (*CODEX_PLUGINS, "excel-live-control", *(
 
 
 def overlay_settings() -> tuple[list[str], list[str], dict, bool]:
-    denied = ["claude-artifacts", "claude.ai Microsoft Learn", "claude.ai Google Calendar", "claude.ai Asana (2)"]
+    denied = [
+        "claude-artifacts", "claude.ai Microsoft Learn", "claude.ai Google Calendar",
+        "claude.ai Asana (2)", "claude.ai claude_security", "claude.ai Slack",
+    ]
     disabled = ["cowork-plugin-management@synced"]
     servers = {}
     work = (HOME / ".claude-work").is_dir()
