@@ -290,6 +290,8 @@ def sync_settings(check=False):
         original = config_bytes(path)
         settings = json.loads(original) if original is not None else {}
         if profile == ".copilot":
+            # Copilot CLI loads BASH_ENV (~/.bashrc, the agent shell setup) only with bashEnv on.
+            settings["bashEnv"] = True
             extend_unique(settings, "disabledMcpServers", ["github-mcp-server"])
             extend_unique(settings, "disabledSkills", COPILOT_EXCLUSIONS)
         elif profile == ".pi/agent":

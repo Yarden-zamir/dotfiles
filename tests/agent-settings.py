@@ -76,6 +76,7 @@ assert json.loads(claude.read_text())["skillOverrides"]["local"] == "on"
 data = json.loads(copilot.read_text())
 assert len(set(data["disabledSkills"])) == len(data["disabledSkills"]) == 9
 assert data["disabledMcpServers"] == ["local", "github-mcp-server"]
+assert data["bashEnv"] is True
 data = json.loads(pi.read_text())
 assert data["theme"] == "custom" and data["skills"][:2] == [str(synced), "local"]
 assert "!**/.claude/skills/synced/*/pdf/SKILL.md" in data["skills"]
