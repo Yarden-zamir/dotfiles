@@ -66,6 +66,17 @@ def ensure_symlink(link: pathlib.Path, target: pathlib.Path) -> None:
     print(f"linked {link} -> {target}")
 
 
+def lists_skill_folder(skills_json: pathlib.Path, folder: pathlib.Path) -> bool:
+    """Whether an Antigravity skills.json lists `folder` (compared after resolving links)."""
+    try:
+        entries = json.loads(skills_json.read_text()).get("entries", [])
+    except (OSError, ValueError, AttributeError):
+        return False
+    target = folder.resolve()
+    return any(isinstance(e, dict) and isinstance(e.get("path"), str)
+               and pathlib.Path(e["path"]).resolve() == target for e in entries)
+
+
 def skill_roots() -> list[pathlib.Path]:
     return [DOTFILES / "skills", *sorted(REPOS_DIR.glob("dotfiles-*/main/skills")), *INSTALLED_SKILL_ROOTS]
 
@@ -199,7 +210,10 @@ def sync_global_prompts() -> None:
             cfg = profile / "config"
             if cfg.is_dir():
                 ensure_symlink(cfg / "GEMINI.md", HOME / ".gemini" / "config" / "GEMINI.md")
-                ensure_symlink(cfg / "skills", HOME / ".gemini" / "config" / "skills")
+                # Newer Antigravity harnesses list skill folders in config/skills.json and
+                # remove a config/skills link; keep the link only for older ones.
+                if not lists_skill_folder(cfg / "skills.json", HOME / ".gemini" / "config" / "skills"):
+                    ensure_symlink(cfg / "skills", HOME / ".gemini" / "config" / "skills")
     ensure_symlink(PI_AGENT / "AGENTS.md", CLAUDE_MD)
 
 

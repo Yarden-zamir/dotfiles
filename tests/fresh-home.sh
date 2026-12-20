@@ -35,6 +35,10 @@ enabled = true
 tool_output_token_limit = 1000
 TOML
 mkdir -p "$overlay/skills/example" "$HOME/.t3/userdata/providers/antigravity/test/config"
+# A newer harness lists skill folders in skills.json and removes a config/skills link.
+harness="$HOME/.t3/userdata/providers/antigravity/harness/config"
+mkdir -p "$harness"
+printf '{"entries":[{"path":"%s"}]}\n' "$HOME/.gemini/config/skills" > "$harness/skills.json"
 echo example > "$overlay/skills/example/SKILL.md"
 touch "$overlay/skills/example/.private"
 chmod +x "$overlay/skills/example/SKILL.md"
@@ -53,6 +57,7 @@ for pass in 1 2; do
   test -L "$HOME/.config/example/config"
   test "$agy" -ef "$HOME/.local/share/antigravity-prompts/current/skills"
   test "$agy" -ef "$HOME/.t3/userdata/providers/antigravity/test/config/skills"
+  test ! -e "$harness/skills" && test ! -L "$harness/skills"
   test ! -L "$agy/dotfiles"
   cmp "$agy/dotfiles/SKILL.md" skills/dotfiles/SKILL.md
   cmp "$HOME/.gemini/config/GEMINI.md" .claude/CLAUDE.md

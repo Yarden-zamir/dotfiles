@@ -101,8 +101,19 @@ def check_skills(errors: list[str]) -> None:
     claude_skills = HOME / ".claude" / "skills"
     gemini_skills = HOME / ".gemini" / "config" / "skills"
 
+    def lists_snapshot(skills_json: pathlib.Path) -> bool:
+        # Newer Antigravity harnesses read skill folders from config/skills.json.
+        try:
+            entries = json.loads(skills_json.read_text()).get("entries", [])
+        except (OSError, ValueError, AttributeError):
+            return False
+        return any(isinstance(e, dict) and isinstance(e.get("path"), str)
+                   and pathlib.Path(e["path"]).resolve() == AGY_SNAPSHOT / "skills" for e in entries)
+
     for directory in [gemini_skills, *(cfg / "skills" for cfg in T3_AGY_DIR.glob("*/config"))]:
-        if directory.resolve() != AGY_SNAPSHOT / "skills":
+        if directory.resolve() != AGY_SNAPSHOT / "skills" and not (
+            directory != gemini_skills and lists_snapshot(directory.with_name("skills.json"))
+        ):
             fail(errors, f"Antigravity needs a materialized skill tree: {directory}")
 
     def collect_skills(directory: pathlib.Path) -> set[str]:
