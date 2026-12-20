@@ -2,8 +2,7 @@
 # wt-new — add a worktree to a bare+container repo (.bare/, _shared/, main/).
 # Usage: wt-new [branch] [base-ref]
 # The checkout dir is the branch's final path component, as a sibling of main/.
-# Pure git; the global post-checkout hook links _shared/. Herdr integration
-# lives in .config/herdr/plugins/worktree/wt-new-open, which wraps this script.
+# Pure git; the global post-checkout hook links _shared/.
 set -eu
 
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {

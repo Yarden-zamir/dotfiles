@@ -10,9 +10,11 @@ Resolve the consumer path, link target, generating command and owner before edit
 
 ## Choose the owner
 
-1. Work names, hosts, repos, identities and settings belong in `~/Github/dotfiles-qlik/main`.
-2. Other private hosts, people and personal data belong in `~/Github/dotfiles-private/main`.
-3. Reusable tools and configuration belong in `~/Github/dotfiles/main` (`$DOTFILES`). Keep private inputs in the appropriate overlay. Use `dotfile-vault` for secret storage.
+The overlays are sibling containers of the public checkout: `$DOTFILES/../../dotfiles-<name>/main`.
+
+1. Work names, hosts, repos, identities and settings belong in the `dotfiles-qlik` overlay.
+2. Other private hosts, people and personal data belong in the `dotfiles-private` overlay.
+3. Reusable tools and configuration belong in `$DOTFILES`, the public checkout. Keep private inputs in the appropriate overlay. Use `dotfile-vault` for secret storage.
 
 | Kind | Public | Private overlay |
 |---|---|---|

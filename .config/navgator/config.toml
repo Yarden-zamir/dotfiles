@@ -46,8 +46,9 @@ id = "open-t3"
 label = "Open in T3 Code"
 icon = ""
 type = "command"
-command = "/Users/kcw/Github/dotfiles/main/bin/t3-open-path"
-args = ["{path}"]
+# zsh -c loads ~/.zshenv, which sets $DOTFILES; navgator-web runs without it.
+command = "/bin/zsh"
+args = ["-c", 'exec "$DOTFILES/bin/t3-open-path" "$1"', "t3-open-path", "{path}"]
 
 # Rider is a JetBrains Toolbox install (~/Applications/Rider.app). Its
 # Toolbox launcher is named `rider1`, is not on PATH, and itself runs
@@ -61,32 +62,14 @@ type = "command"
 command = "open"
 args = ["-na", "Rider", "--args", "{path}"]
 
-# herdr actions: focus the space that works in the path or create one.
-# The claude variant opens a tab in that space and run the tool.
-[[actions.items]]
-id = "open-herdr"
-label = "Open in herdr"
-icon = "󰆍"
-type = "command"
-command = "/Users/kcw/Github/dotfiles/main/bin/herdr-open-path"
-args = ["{path}"]
-
-[[actions.items]]
-id = "open-claude-herdr"
-label = "Open Claude in herdr"
-icon = "󰚩"
-type = "command"
-command = "/Users/kcw/Github/dotfiles/main/bin/herdr-open-path"
-args = ["{path}", "claude"]
-
 # include_defaults stays false: the built-in "New branch + worktree" would
 # otherwise sit next to the override below with the same label. "New
 # project" is a copy of the built-in.
 # The built-in worktree recipe runs `git worktree add ../{branch}`, which
 # nests slashed branch names and skips the bare+container rules. This one
-# calls bin/wt-new (the only door to worktree creation) and opens the new
-# checkout as a herdr space. success_path stays on the selected path so
-# the current pane does not cd into the new checkout.
+# calls bin/wt-new (the only door to worktree creation). success_path stays
+# on the selected path. gator runs this with sh, so ask zsh for $DOTFILES
+# when navgator-web started without it.
 [create]
 include_defaults = false
 
@@ -115,12 +98,8 @@ icon = ""
 current_dir = "{path}"
 success_path = "{path}"
 shell = '''
-out=$("$HOME/Github/dotfiles/main/bin/wt-new" "$NAVGATOR_CREATE_BRANCH" "$NAVGATOR_CREATE_BASE")
-printf '%s\n' "$out"
-line=$(printf '%s\n' "$out" | tail -n 1)
-path=${line#wt-new: }
-path=${path% \[*}
-"$HOME/Github/dotfiles/main/bin/herdr-open-path" "$path"
+dotfiles=${DOTFILES:-$(/bin/zsh -c 'print -r -- $DOTFILES')}
+"$dotfiles/bin/wt-new" "$NAVGATOR_CREATE_BRANCH" "$NAVGATOR_CREATE_BASE"
 '''
 
 [[create.items.prompts]]

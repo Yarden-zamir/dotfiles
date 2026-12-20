@@ -22,57 +22,7 @@ macos-non-native-fullscreen = padded-notch
 window-save-state = never
 macos-option-as-alt = true
 
-# Every Ghostty window is a herdr client. Raycast launchers override
-# command with --config-entry, so they stay plain windows.
-command = /Users/kcw/.local/bin/herdr
-
-# Herdr owns tabs, splits and panes. Unbind Ghostty defaults so the keys
-# reach herdr through the kitty keyboard protocol. Keybinds for herdr and
-# for the ZLE editor live in .config/herdr/config.toml and
-# zshrc/post-init/zle-kitty-protocol.zsh.
-keybind=super+t=unbind
-keybind=super+shift+t=unbind
-keybind=super+shift+p=unbind
-keybind=super+w=unbind
-keybind=super+shift+w=unbind
-keybind=super+alt+w=unbind
-keybind=super+d=unbind
-keybind=super+shift+d=unbind
-keybind=super+b=unbind
-keybind=super+p=unbind
-keybind=super+e=unbind
-keybind=super+r=unbind
-# macOS Ghostty swallows unbound physical super+digits and its esc: binds
-# do not fire for them; send the alt+digit CSI-u press herdr accepts.
-keybind=super+physical:one=text:\x1b[49;3u
-keybind=super+physical:two=text:\x1b[50;3u
-keybind=super+physical:three=text:\x1b[51;3u
-keybind=super+physical:four=text:\x1b[52;3u
-keybind=super+physical:five=text:\x1b[53;3u
-keybind=super+physical:six=text:\x1b[54;3u
-keybind=super+physical:seven=text:\x1b[55;3u
-keybind=super+physical:eight=text:\x1b[56;3u
-keybind=super+physical:nine=text:\x1b[57;3u
-keybind=super+alt+physical:one=text:\x1b[49;7u
-keybind=super+alt+physical:two=text:\x1b[50;7u
-keybind=super+alt+physical:three=text:\x1b[51;7u
-keybind=super+alt+physical:four=text:\x1b[52;7u
-keybind=super+alt+physical:five=text:\x1b[53;7u
-keybind=super+alt+physical:six=text:\x1b[54;7u
-keybind=super+alt+physical:seven=text:\x1b[55;7u
-keybind=super+alt+physical:eight=text:\x1b[56;7u
-keybind=super+alt+physical:nine=text:\x1b[57;7u
-keybind=super+alt+arrow_left=unbind
-keybind=super+alt+arrow_right=unbind
-keybind=super+alt+arrow_up=unbind
-keybind=super+alt+arrow_down=unbind
-keybind=super+ctrl+arrow_left=unbind
-keybind=super+ctrl+arrow_right=unbind
-keybind=super+ctrl+arrow_up=unbind
-keybind=super+ctrl+arrow_down=unbind
-keybind=super+shift+enter=unbind
-
-# Editor keys go to ZLE (through herdr), not to Ghostty.
+# Editor keys go to ZLE, not to Ghostty.
 keybind=super+a=unbind
 keybind=super+c=unbind
 keybind=super+z=unbind
@@ -87,14 +37,14 @@ keybind=super+shift+arrow_up=unbind
 keybind=super+shift+arrow_down=unbind
 keybind=super+backspace=unbind
 # Ghostty defaults send raw ESC b / ESC f for option+arrows. That bypasses
-# the kitty encoding herdr asks for, and Claude Code then prints b or f.
+# the kitty encoding ZLE asks for, and Claude Code then prints b or f.
 # Unbound, the key arrives as CSI 1;3D / 1;3C (alt+arrow), which ZLE,
 # Claude Code and nvim read as word left/right.
 # Limit: legacy apps without an alt+arrow binding (plain bash readline)
 # lose word jumps; if that matters there, bind \e[1;3D in that app.
 keybind=alt+arrow_left=unbind
 keybind=alt+arrow_right=unbind
-# Herdr has no forward-delete key name; send ^K (delete to line end) directly.
+# super+delete sends ^K, which ZLE binds to delete to line end.
 keybind=super+delete=text:\x0b
 keybind=super+shift+c=copy_to_clipboard
 

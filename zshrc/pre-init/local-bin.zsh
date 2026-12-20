@@ -1,3 +1,3 @@
 if [[ -d $HOME/.local/bin ]]; then
-  export PATH="$HOME/.local/bin:$PATH"
+  path=("$HOME/.local/bin" ${path:#$HOME/.local/bin})
 fi

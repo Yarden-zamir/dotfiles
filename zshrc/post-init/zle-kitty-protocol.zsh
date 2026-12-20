@@ -1,8 +1,8 @@
 # Kitty keyboard protocol for ZLE. Provides the key transports for Ghostty
-# and herdr panes; no terminal profile is needed.
+# and T3 Code terminals; no terminal profile is needed.
 #
 # ZLE pushes the disambiguate flag while it edits and pops it before a
-# command runs. Terminals and herdr then deliver Command and modified keys
+# command runs. Terminals then deliver Command and modified keys
 # as CSI-u sequences instead of dropping them. Remote shells that load
 # these dotfiles negotiate the same way through ssh, so no per-host
 # profile switching is needed.
@@ -12,7 +12,7 @@
 # CSI-u sequence. It must load after bindings.zsh and zle-editor.zsh.
 
 # T3 Code terminals run the Ghostty engine and set T3CODE_PROJECT_ROOT.
-[[ -n ${HERDR_PANE_ID-} || ${TERM_PROGRAM-} == ghostty || -n ${T3CODE_PROJECT_ROOT-} ]] || return 0
+[[ ${TERM_PROGRAM-} == ghostty || -n ${T3CODE_PROJECT_ROOT-} ]] || return 0
 
 _zle_kitty_push() { print -n '\e[>1u' > /dev/tty }
 _zle_kitty_pop()  { print -n '\e[<u'  > /dev/tty }
@@ -101,12 +101,12 @@ for _zk_keymap in emacs viins; do
         _zk_char=${(#):-$_zk_code}
         _zle_kitty_mirror "$_zk_keymap" $'\e'"$_zk_char" $'\e['"${_zk_code};3u"
     done
-    # Modified backspace has no legacy form herdr forwards with super.
+    # Super+backspace has no legacy form; it arrives only as CSI-u.
     bindkey -M "$_zk_keymap" $'\e[127;9u' _zle_editor_delete_line_start
     _zle_kitty_mirror "$_zk_keymap" $'\C-w' $'\e[127;5u'
     # Shift+Enter arrives as kitty CSI-u; insert a newline like Ctrl+Enter.
     bindkey -M "$_zk_keymap" $'\e[13;2u' _zle_editor_insert_newline
-    # Word deletion: herdr re-encodes alt+backspace as CSI-u and
+    # Word deletion: under the protocol alt+backspace arrives as CSI-u and
     # alt+delete as xterm modified-delete.
     bindkey -M "$_zk_keymap" $'\e[127;3u' _zle_editor_delete_word_left
     bindkey -M "$_zk_keymap" $'\e[3;3~' _zle_editor_delete_word_right

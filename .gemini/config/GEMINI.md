@@ -1,1 +1,0 @@
-../../../../../.local/share/antigravity-prompts/current/GEMINI.md

@@ -1,7 +1,8 @@
 STOW_DIR := $(abspath $(CURDIR)/..)
 STOW_TARGET := $(HOME)
 STOW_PACKAGE := $(notdir $(CURDIR))
-OVERLAY_HOMES := $(wildcard $(HOME)/Github/dotfiles-*/main/home)
+# Private overlays are sibling containers: <parent>/dotfiles-*/main.
+OVERLAY_HOMES := $(wildcard $(abspath $(CURDIR)/../..)/dotfiles-*/main/home)
 STOW_FLAGS := --verbose --no-folding $(STOW_EXTRA)
 
 .PHONY: stow stow-dry-run stow-adopt stow-adopt-dry-run sync check

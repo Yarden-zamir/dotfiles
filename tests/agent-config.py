@@ -15,7 +15,8 @@ import sys
 import yaml
 
 HOME = pathlib.Path.home()
-DOTFILES = HOME / "Github" / "dotfiles" / "main"
+DOTFILES = pathlib.Path(__file__).resolve().parents[1]
+QLIK_OVERLAY = DOTFILES.parents[1] / "dotfiles-qlik" / "main"
 CLAUDE_MD = (DOTFILES / ".claude" / "CLAUDE.md").resolve()
 AGY_SNAPSHOT = (HOME / ".local" / "share" / "antigravity-prompts" / "current").resolve()
 T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
@@ -306,7 +307,7 @@ def check_shell_and_stow(errors: list[str]) -> None:
         fail(errors, f"make stow-dry-run failed (rc={res_stow.returncode}): {res_stow.stderr.strip()}")
 
 
-# Markers of work-only content. Such files belong in ~/Github/dotfiles-qlik, not in this public repo.
+# Markers of work-only content. Such files belong in the dotfiles-qlik overlay, not in this public repo.
 # Revisit the list when a new employer, domain or private service appears.
 # Built from parts so this file does not match itself.
 WORK_MARKERS = ("qlik" + "tech", "@qlik" + ".com")
@@ -327,7 +328,7 @@ def check_no_work_content(errors: list[str]) -> None:
             continue
         found = [marker for marker in WORK_MARKERS if marker in text]
         if found:
-            fail(errors, f"Work content {found} in public dotfiles file {name}: move it to ~/Github/dotfiles-qlik/main")
+            fail(errors, f"Work content {found} in public dotfiles file {name}: move it to {QLIK_OVERLAY}")
 
 
 def check_agent_clis_from_npm(errors: list[str]) -> None:

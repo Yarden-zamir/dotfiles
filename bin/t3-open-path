@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/node
 // t3-open-path — open a path in its T3 Code project and start a new thread.
 // Sends the same socket request as `t3 app <path>` (apps/server/src/cli/app.ts
-// in ~/Github/t3code), so no t3 CLI install is needed.
+// in the t3code repo), so no t3 CLI install is needed.
 // Usage: t3-open-path <path>
 //
 // Known limits:
@@ -28,14 +28,12 @@ const target = process.argv[2];
 
 function fail(message) {
   console.error(`t3-open-path: ${message}`);
-  // Outside herdr the launcher window closes when navgator exits, so stderr
-  // is never seen. Report the error as a notification too.
-  if (!process.env.HERDR_ENV) {
-    const text = JSON.stringify(message);
-    try {
-      execFileSync("osascript", ["-e", `display notification ${text} with title "t3-open-path failed"`]);
-    } catch {}
-  }
+  // The launcher window closes when navgator exits, so stderr is never seen.
+  // Report the error as a notification too.
+  const text = JSON.stringify(message);
+  try {
+    execFileSync("osascript", ["-e", `display notification ${text} with title "t3-open-path failed"`]);
+  } catch {}
   process.exit(1);
 }
 

@@ -7,8 +7,9 @@ export UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}"
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export HOME="$fixture"
-repo="$HOME/Github/dotfiles/main"
-overlay="$HOME/Github/dotfiles-example/main"
+# An owner folder, unlike a flat ~/Github/dotfiles: nothing may assume the checkout's depth.
+repo="$HOME/Github/owner/dotfiles/main"
+overlay="$HOME/Github/owner/dotfiles-example/main"
 mkdir -p "$repo" "$overlay/home/.config/example" "$HOME/.agents/skills" "$HOME/.config/secrets"
 git ls-files -z | tar -cf - --null -T - | tar -xf - -C "$repo"
 touch "$overlay/home/.config/example/config"

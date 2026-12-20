@@ -1,9 +1,7 @@
 #!/usr/bin/env zsh
 
-export DOTFILES="$HOME/Github/dotfiles/main"
-
 folders=()
-for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/); do
+for root in "${_dotfiles_roots[@]}"; do
   folders+=(
     "$root/zshrc/pre-init"
     "$root/zshrc/init"

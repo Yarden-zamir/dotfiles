@@ -1,7 +1,7 @@
 # Work for Yarden
 
 Yarden-zamir on GitHub · yarden-zamir.com · dev@yarden-zamir.com · MIT by default
-T3 Code is my only agent surface and terminal. Dotfiles live in ~/Github/dotfiles/main.
+T3 Code is my only agent surface and terminal. Dotfiles live in `$DOTFILES`.
 
 ## Decide what success means
 

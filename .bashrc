@@ -2,7 +2,13 @@
 # BASH_ENV loads this file for every bash script, so skip it outside agents.
 [[ $- == *i* || -n ${CLAUDECODE-}${COPILOT_CLI-} ]] || return 0
 
-export DOTFILES="$HOME/Github/dotfiles/main"
+# Agents usually inherit $DOTFILES from zsh. Otherwise ~/.bashrc is a Stow
+# link into the checkout, so resolve it.
+if [[ ! -f ${DOTFILES-}/.bashrc ]]; then
+    DOTFILES=$(readlink -f "${BASH_SOURCE[0]}")
+    DOTFILES=${DOTFILES%/*}
+fi
+export DOTFILES
 
 _dotfiles_source_dir() {
     local folder file
@@ -15,7 +21,8 @@ _dotfiles_source_dir() {
     done
 }
 
-for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main; do
+# Private overlays are sibling containers: <parent>/dotfiles-*/main.
+for root in "$DOTFILES" "${DOTFILES%/*/*}"/dotfiles-*/main; do
     [[ -d $root ]] || continue
     _dotfiles_source_dir \
         "$root/bashrc/pre-init" \

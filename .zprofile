@@ -3,7 +3,7 @@ export PATH="$PATH:/Users/kcw/.docker/bin"
 # End of Docker Desktop section.
 
 folders=()
-for root in "$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/); do
+for root in "${_dotfiles_roots[@]}"; do
   folders+=(
     "$root/zprofile/pre-init"
     "$root/zprofile/init"

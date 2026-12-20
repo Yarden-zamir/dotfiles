@@ -11,7 +11,7 @@ A container holds `.bare/`, `_shared/` and one sibling per checked-out branch. P
 
 Check `git worktree list --porcelain`, local and remote refs, existing paths, owner and dirty state. Resolve the requested base to a revision. When unspecified, use the project’s integration base. Include unpublished work only when intended. A worktree starts from a commit and excludes uncommitted edits.
 
-- New or cloned project — Start with a normal checkout with a commit at `~/Github/<project>`. Inspect `$DOTFILES/bin/wt-migrate <path>` before applying `--yes`. It refuses dirty, detached, bare and already linked cases. Review ignored files before migration. Ignored root files move to `_shared/` and can appear in other checkouts. Nested ignored files stay put. Preserve stashes.
+- New or cloned project — Start with a normal checkout with a commit at `~/Github/<owner>/<project>`, or `~/Github/<project>` on a machine that keeps the flat layout. Inspect `$DOTFILES/bin/wt-migrate <path>` before applying `--yes`. It refuses dirty, detached, bare and already linked cases. Review ignored files before migration. Ignored root files move to `_shared/` and can appear in other checkouts. Nested ignored files stay put. Preserve stashes.
 - New branch — From a checkout in the container run `$DOTFILES/bin/wt-new <branch> <base-ref>`. Omitting the base uses the current HEAD. Check the resulting branch, path and revision.
 - Existing branch — The helper checks out its existing tip and ignores the base argument. Check for prior ownership and divergence. Reuse a suitable released checkout. Resolve collisions between equal suffixes explicitly. Never reset an existing branch to make it fit.
 

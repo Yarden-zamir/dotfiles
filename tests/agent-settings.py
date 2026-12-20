@@ -7,7 +7,9 @@ import tomllib
 
 home = Path.home()
 overlay = Path(sys.argv[1])
-assert home == overlay.parents[2] and home.resolve() == Path.cwd().parents[2]
+repo = Path.cwd()
+# Only inside the fixture: this checkout under HOME, the overlay a sibling container.
+assert repo.is_relative_to(home.resolve()) and overlay.resolve().parents[1] == repo.parents[1]
 sync = "./bin/sync-agents"
 
 

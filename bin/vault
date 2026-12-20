@@ -19,14 +19,15 @@ HOME = pathlib.Path.home()
 BIN_DIR = pathlib.Path(__file__).resolve().parent
 SYNC_SECRETS = BIN_DIR / "sync-secrets"
 SECRETS_DIR = HOME / ".config" / "secrets"
-GITHUB_DIR = HOME / "Github"
+# Private overlays are sibling containers of this checkout: <parent>/dotfiles-*/main.
+REPOS_DIR = BIN_DIR.parents[2]
 DEFAULT_AGE_KEY = HOME / ".config" / "sops" / "age" / "keys.txt"
 KEY_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):")
 
 
 def discover_categories() -> dict[str, pathlib.Path]:
     categories: dict[str, pathlib.Path] = {}
-    for secrets_dir in sorted(GITHUB_DIR.glob("dotfiles-*/main/secrets")):
+    for secrets_dir in sorted(REPOS_DIR.glob("dotfiles-*/main/secrets")):
         if not secrets_dir.is_dir():
             continue
         for src in sorted(secrets_dir.glob("*.enc.yaml")):
@@ -86,7 +87,7 @@ def cmd_list(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> i
             print(key)
         return 0
     if not categories:
-        print("no secret categories found under ~/Github/dotfiles-*/main/secrets/*.enc.yaml", file=sys.stderr)
+        print(f"no secret categories found under {REPOS_DIR}/dotfiles-*/main/secrets/*.enc.yaml", file=sys.stderr)
         return 1
     for cat, src in sorted(categories.items()):
         print(f"{cat}:")

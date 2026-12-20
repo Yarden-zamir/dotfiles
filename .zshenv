@@ -1,4 +1,5 @@
-export DOTFILES="$HOME/Github/dotfiles/main"
+# ~/.zshenv is a Stow link into the checkout, so the checkout is wherever it resolves.
+export DOTFILES=${${(%):-%x}:A:h}
 export T3_FORK_CENTRAL_BUILD_CACHE=1  # T3 fork: Vite and Android app build caches live in ~/.cache (PR #254)
 # export ZSH_PROFILE=0
 _dotfiles_source_dir() {
@@ -43,7 +44,9 @@ _dotfiles_source_dir() {
   done
 }
 
-_dotfiles_roots=("$DOTFILES" "$HOME"/Github/dotfiles-*/main(N/))
+# Private overlays are sibling containers: <parent>/dotfiles-*/main.
+# .zprofile and .zshrc reuse this list.
+_dotfiles_roots=("$DOTFILES" "${DOTFILES:h:h}"/dotfiles-*/main(N/))
 
 folders=()
 for root in "${_dotfiles_roots[@]}"; do

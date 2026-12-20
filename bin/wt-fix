@@ -12,7 +12,7 @@
 # (feat/x/auth -> auth) or the whole branch with "/" as "-" (feat-x-auth).
 # navgator uses the second form when another branch shares the last segment.
 # Worktrees outside the container (other tools' folders) are skipped.
-# Limit: a move breaks shells and herdr panes whose cwd is inside the old
+# Limit: a move breaks shells and terminals whose cwd is inside the old
 # folder. Close them first.
 set -eu
 
@@ -88,7 +88,8 @@ esac
 
 if [ "${1-}" = "--all" ]; then
     set --
-    for c in "$HOME"/Github/*/; do [ -d "$c.bare" ] && set -- "$@" "${c%/}"; done
+    # Containers sit at ~/Github/<repo> or ~/Github/<owner>/<repo>.
+    for c in "$HOME"/Github/*/ "$HOME"/Github/*/*/; do [ -d "$c.bare" ] && set -- "$@" "${c%/}"; done
 elif [ $# -eq 0 ]; then
     common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
         echo "wt-fix: not inside a git repository; pass a container or --all" >&2

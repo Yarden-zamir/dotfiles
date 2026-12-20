@@ -19,8 +19,20 @@ import tempfile
 import tomlkit
 
 HOME = pathlib.Path.home()
-DOTFILES = HOME / "Github" / "dotfiles" / "main"
-GITHUB = HOME / "Github"
+
+
+def under_home(path: pathlib.Path) -> pathlib.Path:
+    """Spell a resolved path under HOME so it compares equal to the HOME-based paths here."""
+    real_home = HOME.resolve()
+    return HOME / path.relative_to(real_home) if path.is_relative_to(real_home) else path
+
+
+# This checkout. Private overlays are sibling containers: <parent>/dotfiles-*/main.
+DOTFILES = under_home(pathlib.Path(__file__).resolve().parents[1])
+REPOS_DIR = DOTFILES.parents[1]
+# Tools that install their own skills outside every checkout.
+INSTALLED_SKILL_ROOTS = [HOME / ".local" / "share" / "kitshn" / "skills"]
+AGY_PROMPTS = HOME / ".local" / "share" / "antigravity-prompts"
 CLAUDE_MD = DOTFILES / ".claude" / "CLAUDE.md"
 KEYBINDINGS = DOTFILES / ".claude" / "keybindings.json"
 T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
@@ -42,17 +54,23 @@ def ensure_symlink(link: pathlib.Path, target: pathlib.Path) -> None:
     if link.is_symlink():
         if link.resolve() == (link.parent / target).resolve():
             return
-        raise RuntimeError(f"Refusing to replace unrelated link {link} -> {link.readlink()}")
+        if link.exists() or not link.resolve().is_relative_to(DOTFILES.resolve()):
+            raise RuntimeError(f"Refusing to replace unrelated link {link} -> {link.readlink()}")
+        # A stale Stow link into this checkout: its file moved or was removed.
+        link.unlink()
     elif link.exists():
         raise RuntimeError(f"Refusing to overwrite non-symlink {link}")
     link.symlink_to(target)
     print(f"linked {link} -> {target}")
 
 
+def skill_roots() -> list[pathlib.Path]:
+    return [DOTFILES / "skills", *sorted(REPOS_DIR.glob("dotfiles-*/main/skills")), *INSTALLED_SKILL_ROOTS]
+
+
 def discover_skill_sources() -> dict[str, pathlib.Path]:
-    roots = [DOTFILES / "skills", *sorted(GITHUB.glob("dotfiles-*/main/skills"))]
     skills: dict[str, pathlib.Path] = {}
-    for root in roots:
+    for root in skill_roots():
         if not root.is_dir():
             continue
         for entry in sorted(root.iterdir()):
@@ -88,7 +106,7 @@ def sync_antigravity(skills: dict[str, pathlib.Path], *, check: bool = False) ->
     for entry in (HOME / ".agents" / "skills").iterdir():
         if not entry.name.startswith(".") and entry.name not in PRESERVED_NAMES and (entry / "SKILL.md").is_file():
             skills.setdefault(entry.name, entry)
-    root = HOME / ".local" / "share" / "antigravity-prompts"
+    root = AGY_PROMPTS
     if root.is_symlink():
         raise RuntimeError(f"Refusing linked directory {root}")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -141,12 +159,14 @@ def sync_skills() -> int:
         for existing in sorted(target_dir.iterdir()):
             if existing.name in PRESERVED_NAMES:
                 continue
-            if not existing.is_symlink() or existing.name in skills:
+            if not existing.is_symlink():
                 continue
+            # Prune dangling links into a skill root. A skill that moved to
+            # another root gets a new link below.
             source = existing.parent / existing.readlink()
             if source.name != existing.name or source.exists():
                 continue
-            if source.parent in [DOTFILES / "skills", *GITHUB.glob("dotfiles-*/main/skills")]:
+            if source.parent in skill_roots():
                 existing.unlink()
                 print(f"pruned {existing}")
         for name, src in sorted(skills.items()):
@@ -157,8 +177,12 @@ def sync_skills() -> int:
 
 def sync_global_prompts() -> None:
     # Keep ~/.claude links Stow-relative so `make stow-dry-run` stays clean.
-    ensure_symlink(HOME / ".claude" / "CLAUDE.md", pathlib.Path("../Github/dotfiles/main/.claude/CLAUDE.md"))
-    ensure_symlink(HOME / ".claude" / "keybindings.json", pathlib.Path("../Github/dotfiles/main/.claude/keybindings.json"))
+    for name in ("CLAUDE.md", "keybindings.json"):
+        link = HOME / ".claude" / name
+        ensure_symlink(link, pathlib.Path(os.path.relpath(DOTFILES / ".claude" / name, link.parent)))
+    # Antigravity reads the private snapshot that sync_antigravity publishes.
+    for name in ("GEMINI.md", "skills"):
+        ensure_symlink(HOME / ".gemini" / "config" / name, AGY_PROMPTS / "current" / name)
     if (HOME / ".claude-work").is_dir():
         for name in ("CLAUDE.md", "skills", "keybindings.json"):
             link = HOME / ".claude-work" / name
@@ -197,7 +221,7 @@ def overlay_settings() -> tuple[list[str], list[str], dict, bool]:
     disabled = ["cowork-plugin-management@synced"]
     servers = {}
     work = (HOME / ".claude-work").is_dir()
-    for path in sorted(GITHUB.glob("dotfiles-*/main/agent-settings.json")):
+    for path in sorted(REPOS_DIR.glob("dotfiles-*/main/agent-settings.json")):
         data = json.loads(path.read_text())
         if (not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict)
                 or not isinstance(data.get("claudeWork", False), bool)):

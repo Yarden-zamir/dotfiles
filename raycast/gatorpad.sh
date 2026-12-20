@@ -13,7 +13,9 @@
 
 set -euo pipefail
 
-GATORPAD_BIN="$HOME/Github/GatorPad/main/target/release/gatorpad"
+# Raycast runs this file in place: $DOTFILES/raycast. Repos sit next to the dotfiles container.
+repos=$(cd "$(dirname "$0")/../../.." && pwd -P)
+GATORPAD_BIN="$repos/GatorPad/main/target/release/gatorpad"
 
 if [[ ! -x "$GATORPAD_BIN" ]]; then
     echo "GatorPad release binary not found: $GATORPAD_BIN" >&2
