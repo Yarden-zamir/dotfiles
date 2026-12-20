@@ -40,6 +40,8 @@ AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 PI_AGENT = HOME / ".pi" / "agent"
 CODEX_HOME = HOME / ".codex"
 CODEX_LIMITS = {"model_context_window": 500_000, "tool_output_token_limit": 5_000}
+# Claude Code's Bash tool needs Bash 5 for tools such as sde.sh; macOS ships 3.2.
+BREW_BASH = pathlib.Path("/opt/homebrew/bin/bash")
 
 SKILL_TARGET_DIRS = [
     HOME / ".agents" / "skills",
@@ -304,6 +306,8 @@ def sync_settings(check=False):
             for name in SYNCED_EXCLUSIONS:
                 for prefix in ("", "anthropic-skills:"):
                     settings.setdefault("skillOverrides", {})[prefix + name] = "off"
+            if BREW_BASH.is_file():
+                settings.setdefault("env", {})["CLAUDE_CODE_SHELL"] = str(BREW_BASH)
         if original is None or settings != json.loads(original):
             update_file(path, original, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode(), check)
 

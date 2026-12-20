@@ -70,6 +70,8 @@ for profile in (claude, work):
     assert data["skillOverrides"]["pdf"] == "off"
     assert data["skillOverrides"]["anthropic-skills:pdf"] == "off"
 assert json.loads(claude.read_text())["model"] == "custom"
+if Path("/opt/homebrew/bin/bash").is_file():
+    assert json.loads(claude.read_text())["env"]["CLAUDE_CODE_SHELL"] == "/opt/homebrew/bin/bash"
 assert json.loads(claude.read_text())["skillOverrides"]["local"] == "on"
 data = json.loads(copilot.read_text())
 assert len(set(data["disabledSkills"])) == len(data["disabledSkills"]) == 9
