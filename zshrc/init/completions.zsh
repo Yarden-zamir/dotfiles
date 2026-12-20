@@ -23,7 +23,7 @@ zstyle ':completion:*' prefix-needed false
 zstyle ':completion:*' menu select
 
 # zstyle ':fzf-tab:sources' config-directory "$DOTFILES/zshrc/completion-preview-specs"
-gh_source yarden-zamir/fzf-tab-source/fzf-tab-source.plugin.zsh
+gh_source Yarden-zamir/fzf-tab-source/fzf-tab-source.plugin.zsh
 
 
 

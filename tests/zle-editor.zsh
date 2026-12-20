@@ -9,12 +9,18 @@ zmodload zsh/zpty
 
 typeset -gr ROOT=${0:A:h:h}
 typeset -gr EDITOR_FILE=$ROOT/zshrc/post-init/zle-editor.zsh
-# The plugin checkouts the configured shell loaded through gh_source.
-typeset -a plugin_roots
-plugin_roots=("${(@f)$(zsh -lic 'print -rl -- ${GH_SOURCE_REPOSITORY_CHECKOUTS[hlissner/zsh-autopair]} ${GH_SOURCE_REPOSITORY_CHECKOUTS[zsh-users/zsh-history-substring-search]} ${GH_SOURCE_REPOSITORY_CHECKOUTS[zsh-users/zsh-autosuggestions]}' 2>/dev/null)}")
-typeset -gr AUTOPAIR_FILE=${plugin_roots[1]-}/autopair.zsh
-typeset -gr HISTORY_SEARCH_FILE=${plugin_roots[2]-}/zsh-history-substring-search.zsh
-typeset -gr AUTOSUGGEST_FILE=${plugin_roots[3]-}/zsh-autosuggestions.zsh
+# The plugin checkouts the configured shell loaded through gh_source. Tagged
+# lines keep startup output and missing entries from shifting the results.
+typeset -A plugin_root
+typeset plugin_line
+for plugin_line in "${(@f)$(zsh -lic 'for k in hlissner/zsh-autopair zsh-users/zsh-history-substring-search zsh-users/zsh-autosuggestions; do print -r -- "plugin-root:$k=${GH_SOURCE_REPOSITORY_CHECKOUTS[$k]-}"; done' 2>/dev/null)}"; do
+    [[ $plugin_line == plugin-root:*=* ]] || continue
+    plugin_line=${plugin_line#plugin-root:}
+    plugin_root[${plugin_line%%=*}]=${plugin_line#*=}
+done
+typeset -gr AUTOPAIR_FILE=${plugin_root[hlissner/zsh-autopair]-}/autopair.zsh
+typeset -gr HISTORY_SEARCH_FILE=${plugin_root[zsh-users/zsh-history-substring-search]-}/zsh-history-substring-search.zsh
+typeset -gr AUTOSUGGEST_FILE=${plugin_root[zsh-users/zsh-autosuggestions]-}/zsh-autosuggestions.zsh
 
 typeset -gi tests_run=0
 typeset -gi tests_failed=0

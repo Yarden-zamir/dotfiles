@@ -8,6 +8,7 @@ if [[ ! -f ${DOTFILES-}/.bashrc ]]; then
     DOTFILES=$(readlink -f "${BASH_SOURCE[0]}")
     DOTFILES=${DOTFILES%/*}
 fi
+DOTFILES=${DOTFILES%/}
 export DOTFILES
 
 _dotfiles_source_dir() {

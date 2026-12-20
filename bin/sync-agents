@@ -58,7 +58,7 @@ def ensure_symlink(link: pathlib.Path, target: pathlib.Path) -> None:
             return
         if link.exists() or not link.resolve().is_relative_to(DOTFILES.resolve()):
             raise RuntimeError(f"Refusing to replace unrelated link {link} -> {link.readlink()}")
-        # A stale Stow link into this checkout: its file moved or was removed.
+        # A dangling link into this checkout, such as a stale Stow link: its file moved or was removed.
         link.unlink()
     elif link.exists():
         raise RuntimeError(f"Refusing to overwrite non-symlink {link}")
@@ -156,6 +156,7 @@ def publish_snapshot(root: pathlib.Path, skills: dict[str, pathlib.Path], *, che
 
 def sync_skills() -> int:
     skills = discover_skill_sources()
+    roots = {root.resolve() for root in skill_roots()}
     for target_dir in SKILL_TARGET_DIRS:
         target_dir.mkdir(parents=True, exist_ok=True)
         for existing in sorted(target_dir.iterdir()):
@@ -164,11 +165,12 @@ def sync_skills() -> int:
             if not existing.is_symlink():
                 continue
             # Prune dangling links into a skill root. A skill that moved to
-            # another root gets a new link below.
-            source = existing.parent / existing.readlink()
+            # another root gets a new link below. Collapse "../" from relative
+            # links without following the dangling link itself.
+            source = pathlib.Path(os.path.normpath(existing.parent / existing.readlink()))
             if source.name != existing.name or source.exists():
                 continue
-            if source.parent in skill_roots():
+            if source.parent.resolve() in roots:
                 existing.unlink()
                 print(f"pruned {existing}")
         for name, src in sorted(skills.items()):

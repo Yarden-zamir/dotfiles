@@ -137,8 +137,7 @@ def cmd_set(args: argparse.Namespace, categories: dict[str, pathlib.Path]) -> in
     )
     subprocess.run([str(SYNC_SECRETS)], check=True, stdout=subprocess.DEVNULL)
     overlay_root = target.parent.parent
-    rel_target = target.relative_to(HOME)
-    print(f"set {args.name} in ~/{rel_target} and synced ~/.config/secrets/{args.category}.zsh")
+    print(f"set {args.name} in {target} and synced ~/.config/secrets/{args.category}.zsh")
     print(f'commit: git -C "{overlay_root}" add secrets/ && git -C "{overlay_root}" commit -m "feat: add {args.name}"')
     return 0
 
