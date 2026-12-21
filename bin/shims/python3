@@ -21,14 +21,22 @@ done
 
 comm_of() { local c; c=$(ps -o comm= -p "$1" 2>/dev/null); c=${c##*/}; echo "${c#-}"; }
 
-agent_command() {
-  [[ ${ALLOW_SYSTEM_PYTHON:-} == 1 || -n ${UV:-} ]] && return 1
-  case $(comm_of "$PPID") in bash|zsh|sh|dash|fish|ksh) ;; *) return 1 ;; esac
-  local gp; gp=$(ps -o ppid= -p "$PPID" 2>/dev/null | tr -d ' ')
-  case $(comm_of "$gp") in
+is_harness() {
+  case $1 in
     claude|codex|opencode|copilot|gemini|agy|antigravity|cursor-agent|kiro|kiro-cli|pi|amp|grok|vibe|hermes) return 0 ;;
   esac
   return 1
+}
+
+agent_command() {
+  [[ ${ALLOW_SYSTEM_PYTHON:-} == 1 || -n ${UV:-} ]] && return 1
+  local parent; parent=$(comm_of "$PPID")
+  # Single-command `zsh -c 'python3 ...'` / `bash -c 'python3 ...'` exec-optimizes the shell away,
+  # making the harness itself $PPID directly.
+  if is_harness "$parent"; then return 0; fi
+  case $parent in bash|zsh|sh|dash|fish|ksh) ;; *) return 1 ;; esac
+  local gp; gp=$(ps -o ppid= -p "$PPID" 2>/dev/null | tr -d ' ')
+  is_harness "$(comm_of "$gp")"
 }
 
 # Version and help checks, and executable scripts with a python shebang, stay allowed.
