@@ -19,6 +19,7 @@ Determine the requested endpoint first. A local review produces findings. A requ
 - When authorized to proceed, mark ready after checks. Keep a requested draft private or in draft status as specified. Read unresolved feedback before waiting. Resolve each material objection with evidence. Submit authorized reviews so they do not remain pending.
 - For pending checks or reviews in T3, use `watch_pull_request` and follow the event instructions. On wake re-read the current head, base, checks and feedback. Do not restart an existing watch. End the watch at handback.
 - Investigate failed checks from logs. Distinguish a code defect, a baseline failure and a transient failure. Fix or report with evidence. Get fresh checks for changed inputs.
+- A test that fails without a cause in the change is a flake. In a repository Yarden controls, start an Opus subagent for it at once, in its own worktree and pull request, unless one already works on it. Give it the test, the run, the UTC time and the log. It reproduces the failure, fixes the cause and looks for other tests with the same cause. A retry, a longer timeout or a skipped test is not a fix. Do not rerun until it is green. Elsewhere, follow the repository’s rule or report the flake with that evidence.
 - Treat optional bots as advisory. Answer and resolve their threads before merge. Allow at most ten minutes for an optional final review where applicable. Required checks and required reviews still apply.
 
 ## Integrate and verify
