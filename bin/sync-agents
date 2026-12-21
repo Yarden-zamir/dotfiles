@@ -304,6 +304,8 @@ def sync_settings(check=False):
     profiles = [".claude", ".copilot", ".pi/agent"]
     if work:
         profiles.append(".claude-work")
+    if (HOME / ".claude-work-aisdlc").is_dir():
+        profiles.append(".claude-work-aisdlc")
     for profile in profiles:
         path = HOME / profile / "settings.json"
         original = config_bytes(path)
@@ -321,6 +323,9 @@ def sync_settings(check=False):
                 f"!**/.claude/skills/synced/*/{name}/SKILL.md" for name in SYNCED_EXCLUSIONS
             ))
         else:
+            settings["enableArtifact"] = False
+            extend_unique(settings.setdefault("permissions", {}), "deny", ["Artifact"])
+        if profile in (".claude", ".claude-work"):
             extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in denied))
             for plugin in disabled:
                 settings.setdefault("enabledPlugins", {})[plugin] = False

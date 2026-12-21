@@ -44,7 +44,12 @@ policy.write_text(json.dumps({
 }))
 synced = home / ".claude/skills/synced"
 synced.mkdir()
-claude.write_text('{"model":"custom","skillOverrides":{"local":"on","pdf":"on"}}')
+claude.write_text(json.dumps({
+    "model": "custom", "skillOverrides": {"local": "on", "pdf": "on"},
+    "enableArtifact": True, "permissions": {"defaultMode": "bypassPermissions", "deny": ["WebFetch"]},
+}))
+aisdlc = home / ".claude-work-aisdlc/settings.json"
+aisdlc.parent.mkdir()
 copilot.write_text('{"disabledSkills":["local","pr-stack"],"disabledMcpServers":["local"]}')
 pi.write_text('{"skills":["local"],"theme":"custom"}')
 codex.write_text('''# preserve
@@ -63,6 +68,11 @@ run()
 assert json.loads(run("--t3-mcp")) == {"example": {"command": str(launcher.resolve()), "enabled": True}}
 assert str(launcher.resolve()) in extension.read_text()
 assert work.with_name("skills").samefile(home / ".claude/skills")
+for profile in (claude, work, aisdlc):
+    data = json.loads(profile.read_text())
+    assert data["enableArtifact"] is False
+    assert data["permissions"]["deny"] == (["WebFetch", "Artifact"] if profile == claude else ["Artifact"])
+assert set(json.loads(aisdlc.read_text())) == {"enableArtifact", "permissions"}
 for profile in (claude, work):
     data = json.loads(profile.read_text())
     assert {"serverName": "example"} in data["deniedMcpServers"]
@@ -70,6 +80,7 @@ for profile in (claude, work):
     assert data["skillOverrides"]["pdf"] == "off"
     assert data["skillOverrides"]["anthropic-skills:pdf"] == "off"
 assert json.loads(claude.read_text())["model"] == "custom"
+assert json.loads(claude.read_text())["permissions"]["defaultMode"] == "bypassPermissions"
 if Path("/opt/homebrew/bin/bash").is_file():
     assert json.loads(claude.read_text())["env"]["CLAUDE_CODE_SHELL"] == "/opt/homebrew/bin/bash"
 assert json.loads(claude.read_text())["skillOverrides"]["local"] == "on"
@@ -88,7 +99,7 @@ entries = config["skills"]["config"]
 assert len(entries) == 11 and entries[0] == {"name": "local", "enabled": True}
 assert all(not entry["enabled"] for entry in entries[1:])
 assert any(entry["name"] == "google-drive:google-docs" for entry in entries)
-files = (claude, work, pi, copilot, codex, extension)
+files = (claude, work, aisdlc, pi, copilot, codex, extension)
 before = {p: p.read_bytes() for p in files}
 run()
 run("--check-settings")

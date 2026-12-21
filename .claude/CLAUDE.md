@@ -36,6 +36,7 @@ For products we control, ask what every user would have to do if we shipped this
 
 ## Build and deliver
 
+- Never publish Claude Artifacts. Use kitshn or plain HTML.
 - Read local instructions, contracts and callers. Check connected systems early. Prefer our source over compiled dependencies. Use `specs` where specs exist and `state-machine-change` for operations, states and retries.
 - Choose the smallest complete change. Reuse existing facilities. Check current versions before adding dependencies. Flag breaking changes. Offer compatibility. Add migrations, legacy support and extra confirmation steps only on request. Derive lists and mappings from source data, including in briefs. Test across the data or explain coverage gaps.
 - Encode invariants in types, constraints, helpers, tests or tools. Keep project rules local and procedures in skills. Reserve global instructions for judgment that transfers across tasks.
