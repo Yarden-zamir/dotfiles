@@ -10,9 +10,10 @@ Decide whether parallel work reduces uncertainty or elapsed work. For one small 
 ## Assign
 
 - Check the owner, target, path, current changes and intended base. Use separate prepared checkouts for independent code writers. In T3 use `delegate_task` with worktree isolation for those writers. Let T3 prepare the checkout. Use its capability discovery and model selection rules. Respect requested models and limits.
-- Give each child the goal, relevant context, exact scope, invariants, evidence required, prohibited effects, handback point and delivery owner. Pass only the tools, references and prior context needed. A child receives no implicit parent history. Never include secrets.
+- A child loads the same global instructions, repository instructions and skills as you, whatever its provider. It sees nothing of this conversation. So a brief holds only what those files cannot know: the goal and its reason, the source of truth, decisions already made, findings with their paths, who edits nearby files, limits of this task, and the evidence you expect. Never include secrets.
+- Leave out every standing rule, such as tool choice, test habits, commit style or the report format. If two briefs need the same sentence, move it into the file where agents already load it.
 - Keep reviewers read-only. For review, identify the immutable candidate and base. Ask for observed behavior or source evidence, severity and the smallest reproduction. For a blind evaluation, supply the task and fixtures without the expected answer.
-- Require `FINAL REPORT` only at the start of the final message. Keep the task handle. Follow the returned continuation instructions. Respect reductions in scope and cancel unneeded work through the supported task control.
+- Keep the task handle. Follow the returned continuation instructions. Respect reductions in scope and cancel unneeded work through the supported task control.
 
 ## Integrate
 
