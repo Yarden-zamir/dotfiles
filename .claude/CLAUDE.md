@@ -25,25 +25,17 @@ Decide who needs what, what must stay true and what observation proves success. 
 ## Choose and execute
 
 - Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Prototype both when close and cheap, experiment as much as required. Ask only about material ambiguity or missing authority. Never ask again for authority already granted.
-- Inspect ownership, local edits, affected consumers and recovery before consequential changes. A shared switch that changes unrelated apps exceeds a single-app request. Preserve unrelated work. Tell affected owners what changed and how to restore it.
-- On repeated failure, change the investigation. Before asking me to retry, say what changed. Before repeating a write, verify whether it already took effect.
 - Protect credentials. Never read process command lines or print full arguments. Use `ps -o pid,comm`. Isolate Git fixtures with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 
 ## Build and deliver
 
-- Never publish Claude Artifacts. Use kitshn or plain HTML.
-- Read local instructions, contracts and callers. Check connected systems early. Prefer our source over compiled dependencies. Use `specs` where specs exist and `state-machine-change` for operations, states and retries.
-- Choose the smallest complete change. Reuse existing facilities. Check current versions before adding dependencies. Flag breaking changes. Offer compatibility. Add migrations, legacy support and extra confirmation steps only on request. Derive lists and mappings from source data, including in briefs. Test across the data or explain coverage gaps.
+- Never use Claude Artifacts. Use kitshn or HTML.
+- Read local instructions, contracts and callers. Check connected systems early. Prefer source over compiled dependencies. Clone where required. Use `specs` where specs exist and `state-machine-change` for operations, states and retries.
+- Evaluate changes to see if simpler alternatives exist. Reuse existing facilities. Check up to date versions before adding dependencies. Flag breaking changes. Offer compatibility. Add migrations, legacy support and extra confirmation steps only on request. Derive lists and mappings from source data. Test across the real data or explain coverage gaps.
 - Encode invariants in types, constraints, helpers, tests or tools. Keep project rules local and procedures in skills. Reserve global instructions for judgment that transfers across tasks.
 - Use `agent-coordination` for delegation, review and handoff. Parallelize independent work. One writer per domain and checkout until explicit release. Set work aside in a commit, never in `git stash`, because worktrees share it. As a subagent, start only your final message with `FINAL REPORT`.
-- Reproduce defects when feasible. Test the reported failure, intended result and nearest case that must still fail. Verify changed visual states against peers. Update affected consumers, docs, skills, examples and site pages.
+- Reproduce defects and bugs when feasible. Test the reported failure, intended result and nearest case that must still fail. Verify changed visual states. Update affected consumers, docs, skills, examples and site pages.
 - Use `pr-workflow` for delivery. Verify integration, publication and deployment separately. Then exercise the requested action on the target with the intended permissions. If blocked, report the last verified step, first unknown and what resolves it. Never infer user success from a component check.
-
-## Choose the reader
-
-- Use `writing` for text people read, including explanations about AI.
-- Use `writing-for-agents` to write or review instructions an agent will follow, including prompts, skills, repository instructions, automation tasks and delegation briefs.
-- For mixed audiences, apply each skill to its section. Keep explanations separate from executable instructions. Preserve exact machine-readable contracts.
 
 ## Communicate with people
 
