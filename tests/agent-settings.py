@@ -47,6 +47,7 @@ synced.mkdir()
 claude.write_text(json.dumps({
     "model": "custom", "skillOverrides": {"local": "on", "pdf": "on"},
     "enableArtifact": True, "permissions": {"defaultMode": "bypassPermissions", "deny": ["WebFetch"]},
+    "modelSettings": {"a": {"autoCompactWindow": 1000000}, "b": {"autoCompactWindow": 1000000, "effortLevel": "low"}},
 }))
 aisdlc = home / ".claude-work-aisdlc/settings.json"
 aisdlc.parent.mkdir()
@@ -71,8 +72,10 @@ assert work.with_name("skills").samefile(home / ".claude/skills")
 for profile in (claude, work, aisdlc):
     data = json.loads(profile.read_text())
     assert data["enableArtifact"] is False
+    assert data["autoCompactWindow"] == 800_000
     assert data["permissions"]["deny"] == (["WebFetch", "Artifact"] if profile == claude else ["Artifact"])
-assert set(json.loads(aisdlc.read_text())) == {"enableArtifact", "permissions"}
+assert set(json.loads(aisdlc.read_text())) == {"enableArtifact", "permissions", "autoCompactWindow"}
+assert json.loads(claude.read_text())["modelSettings"] == {"b": {"effortLevel": "low"}}
 for profile in (claude, work):
     data = json.loads(profile.read_text())
     assert {"serverName": "example"} in data["deniedMcpServers"]

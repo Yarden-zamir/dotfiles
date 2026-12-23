@@ -162,6 +162,11 @@ Codex can add room for formatting and cap the window at the model maximum. The s
 settings, including profile overrides, unrelated plugins and compaction settings. Start a
 fresh session to pick up the defaults.
 
+Every Claude profile gets `autoCompactWindow` set to 800,000 tokens, for all models. Claude Code
+compacts 33,000 tokens before that, at about 767,000. The sync removes sizes that
+`/autocompact` saved for single models, because they would win. Change the size in
+`CLAUDE_COMPACT_WINDOW` in `bin/sync-agents`.
+
 ## Also here
 
 - [`.claude/`](.claude) and [`skills/`](skills): shared base instructions

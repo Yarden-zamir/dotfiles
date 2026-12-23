@@ -40,6 +40,8 @@ AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 PI_AGENT = HOME / ".pi" / "agent"
 CODEX_HOME = HOME / ".codex"
 CODEX_LIMITS = {"model_context_window": 500_000, "tool_output_token_limit": 5_000}
+# Claude Code compacts 33,000 tokens before this. Unset, 1M models compact near 400,000.
+CLAUDE_COMPACT_WINDOW = 800_000
 # Claude Code's Bash tool needs Bash 5 for tools such as sde.sh; macOS ships 3.2.
 BREW_BASH = pathlib.Path("/opt/homebrew/bin/bash")
 
@@ -325,6 +327,11 @@ def sync_settings(check=False):
         else:
             settings["enableArtifact"] = False
             extend_unique(settings.setdefault("permissions", {}), "deny", ["Artifact"])
+            settings["autoCompactWindow"] = CLAUDE_COMPACT_WINDOW
+            # A size saved for one model wins over the shared one, and new models start without it.
+            models = settings.get("modelSettings", {})
+            for model in [name for name, saved in models.items() if saved.pop("autoCompactWindow", None) and not saved]:
+                del models[model]
         if profile in (".claude", ".claude-work"):
             extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in denied))
             for plugin in disabled:
