@@ -2,7 +2,7 @@
 # Install the VS Code extensions of .config/vscode/extensions.txt that are missing on this machine.
 #   sync-vscode          install what is missing, and name what only this machine has
 #   sync-vscode --save   write this machine's extensions to the list
-# It never removes an extension. Settings, keys and snippets are links, so they need no step here.
+# It never removes an extension. Settings and keys are links, so they need no step here.
 set -euo pipefail
 export LC_ALL=C
 list=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.config/vscode/extensions.txt
