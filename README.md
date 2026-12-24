@@ -203,7 +203,9 @@ compacts 33,000 tokens before that, at about 767,000. The sync removes sizes tha
   (Dock slots, navgator, GatorPad); point Raycast's script directory at
   `$DOTFILES/raycast`.
 - [`Library/Application Support/Code/User/`](Library/Application%20Support/Code/User):
-  VS Code settings and keys.
+  VS Code settings, keys, snippets and chat models. Run `bin/sync-vscode` to install the
+  extensions in [`.config/vscode/extensions.txt`](.config/vscode/extensions.txt), and
+  `bin/sync-vscode --save` after you add or remove one.
 - [`tests/`](tests): [`zle-editor.zsh`](tests/zle-editor.zsh) drives the ZLE
   widgets under `zsh/zpty`; [`wt-migrate.sh`](tests/wt-migrate.sh) tests the
   layout conversion.

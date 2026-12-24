@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Install the VS Code extensions of .config/vscode/extensions.txt that are missing on this machine.
+#   sync-vscode          install what is missing, and name what only this machine has
+#   sync-vscode --save   write this machine's extensions to the list
+# It never removes an extension. Settings, keys and snippets are links, so they need no step here.
+set -euo pipefail
+export LC_ALL=C
+list=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.config/vscode/extensions.txt
+command -v code >/dev/null || { echo "The \`code\` command is missing. Install VS Code first." >&2; exit 1; }
+state="$HOME/Library/Application Support/Code/User/globalStorage/state.vscdb"
+# Extensions that are installed but turned off stay out: VS Code keeps that switch only in its own database.
+turned_off() {
+  [ -f "$state" ] || return 0
+  sqlite3 -readonly "$state" "select value from ItemTable where key='extensionsIdentifiers/disabled'" | jq -r '.[].id' |
+    tr '[:upper:]' '[:lower:]' | sort -u
+}
+installed() { code --list-extensions | tr '[:upper:]' '[:lower:]' | sort -u; }
+
+case ${1-} in
+  --save) comm -23 <(installed) <(turned_off) > "$list.new" && mv "$list.new" "$list"; echo "Saved $(wc -l < "$list" | tr -d ' ') extensions. Review git diff."; exit ;;
+  '') ;;
+  *) echo "usage: sync-vscode [--save]" >&2; exit 2 ;;
+esac
+
+have=$(installed)
+failed=()
+while IFS= read -r id; do
+  if code --install-extension "$id" >/dev/null 2>&1; then echo "installed $id"; else failed+=("$id"); fi
+done < <(comm -23 <(sort -u "$list") <(printf '%s\n' "$have"))
+extra=$(comm -13 <(sort -u "$list" <(turned_off)) <(printf '%s\n' "$have"))
+[ -z "$extra" ] || printf 'only here, add with --save:\n%s\n' "$extra"
+[ ${#failed[@]} -eq 0 ] || { printf 'failed: %s\n' "${failed[@]}" >&2; exit 1; }
