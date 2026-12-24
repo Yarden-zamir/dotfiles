@@ -183,6 +183,10 @@ compacts 33,000 tokens before that, at about 767,000. The sync removes sizes tha
 - [`bin/install-agent-clis`](bin/install-agent-clis): installs Codex and Pi from npm,
   because their Homebrew packages lag behind. `make check` fails if the Homebrew
   `codex` cask comes back.
+- [`.config/tinycast/settings.json`](.config/tinycast/settings.json): Tinycast
+  shortcuts, key remaps and preferences. Tinycast writes changes back through the
+  link, so review `git diff` before you commit. Turn it on in Settings → Backup →
+  Settings File.
 - [`.config/navgator`](.config/navgator),
   [`.config/sessiongator`](.config/sessiongator): tool configs.
 - [`raycast/`](raycast): [Raycast script commands](https://github.com/raycast/script-commands)
