@@ -172,7 +172,7 @@ servers there. `cmcp` offers only the listed servers: the ones in
 tool that changes something, and `readTools` names read tools that `cmcp` does not recognise as such.
 It needs `cmcp` 1.2.0. With an older one, the sync stops before it hides anything.
 
-Every Claude profile gets `autoCompactWindow` set to 800,000 tokens, for all models. Claude Code
+Every Claude profile gets `autoCompactWindow` set to 950,000 tokens, for all models. Claude Code
 compacts 33,000 tokens before that, at about 767,000. The sync removes sizes that
 `/autocompact` saved for single models, because they would win. Change the size in
 `CLAUDE_COMPACT_WINDOW` in `bin/sync-agents`.

@@ -42,7 +42,7 @@ PI_AGENT = HOME / ".pi" / "agent"
 CODEX_HOME = HOME / ".codex"
 CODEX_LIMITS = {"model_context_window": 500_000, "tool_output_token_limit": 5_000}
 # Claude Code compacts 33,000 tokens before this. Unset, 1M models compact near 400,000.
-CLAUDE_COMPACT_WINDOW = 800_000
+CLAUDE_COMPACT_WINDOW = 950_000
 # Claude Code's Bash tool needs Bash 5 for tools such as sde.sh; macOS ships 3.2.
 BREW_BASH = pathlib.Path("/opt/homebrew/bin/bash")
 

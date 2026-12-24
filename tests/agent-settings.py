@@ -100,7 +100,7 @@ assert work.with_name("skills").samefile(home / ".claude/skills")
 for profile in (claude, work, aisdlc):
     data = json.loads(profile.read_text())
     assert data["enableArtifact"] is False
-    assert data["autoCompactWindow"] == 800_000
+    assert data["autoCompactWindow"] == 950_000
     assert data["permissions"]["deny"] == (["WebFetch", "Artifact"] if profile == claude else ["Artifact"])
 assert set(json.loads(aisdlc.read_text())) == {"enableArtifact", "permissions", "autoCompactWindow"}
 assert json.loads(claude.read_text())["modelSettings"] == {"b": {"effortLevel": "low"}}
