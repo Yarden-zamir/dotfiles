@@ -11,7 +11,7 @@ Prefer a service's own CLI where one is installed, such as `gh` or `acli`.
 
 - **Discover:** `cmcp ls` lists the offered servers; `cmcp tools <srv> --params` prints compact signatures in one call; use `cmcp help <srv> <tool>` only for unfamiliar fields.
 - **Call:** `cmcp <srv> <tool> key=val num=10 flag:=true items:='["a"]' body=@file.txt` (or JSON / `-` stdin). Useful flags: `--json`, `--save-images DIR`, `--read-only`.
-- **Earlier threads:** `cmcp atuin atuin_threads_search terms:='["word","other"]'` finds past agent sessions. Add `roles:='["user"]'` to find what Yarden asked for or decided. `cmcp atuin atuin_threads_read` reads one.
+- **Earlier threads:** `cmcp atuin atuin_threads_search terms:='["word","other"]'` finds past agent sessions. Add `roles:='["user"]'` to skip agent replies. That still returns messages that agents sent to each other: only one that does not start with 🤖 or `[T3 Code:` can be Yarden's own words. `cmcp atuin atuin_threads_read` reads one.
 - **Extras:** `cmcp resources [srv]`, `cmcp resource <srv> <uri>`, `cmcp builtin WebFetch url=<url> prompt=raw`, `cmcp batch` (JSONL), `cmcp mcp --only <srvs> [--read-only] [--chrome]`.
 - **Refusals:** some servers are read-only on purpose. Report the refusal and never work around it. A server outside the list is not offered on this machine; the lists are in `bin/sync-agents` and each overlay's `agent-settings.json`.
 - **Sign-in & daemon:** on `needs-auth`, give Yarden the exact command that `cmcp ls` prints and stop. Omit `--no-daemon` unless isolating a call.
