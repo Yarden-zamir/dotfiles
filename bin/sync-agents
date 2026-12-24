@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -236,25 +237,35 @@ CODEX_SKILLS = (*CODEX_PLUGINS, "excel-live-control", *(
 ))
 
 
-def overlay_settings() -> tuple[list[str], list[str], dict, bool]:
-    denied = [
-        "claude-artifacts", "claude.ai Microsoft Learn", "claude.ai Google Calendar",
-        "claude.ai Asana (2)", "claude.ai claude_security", "claude.ai Slack",
-    ]
+# Claude sees no MCP servers except T3's own. Agents reach the servers listed here, and the ones that
+# an overlay lists, through the cmcp CLI, with the login of ~/.claude.
+CMCP_SERVERS = {"atuin": ("atuin", "mcp"), "cloudflare": ("https://mcp.cloudflare.com/mcp",)}
+CMCP_OPTIONS = {"readOnly": bool, "readTools": list}
+CMCP_VERSION = (1, 2, 0)  # the first version with `servers`; older ones refuse the whole config
+CMCP_CONFIG = HOME / ".config" / "claude-mcp-call" / "config.json"
+
+
+def overlay_settings() -> tuple[dict, list[str], dict, bool]:
+    offered = {name: {} for name in CMCP_SERVERS}
     disabled = ["cowork-plugin-management@synced"]
     servers = {}
     work = (HOME / ".claude-work").is_dir()
     for path in sorted(REPOS_DIR.glob("dotfiles-*/main/agent-settings.json")):
         data = json.loads(path.read_text())
         if (not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict)
-                or not isinstance(data.get("claudeWork", False), bool)):
+                or not isinstance(data.get("claudeWork", False), bool)
+                or not isinstance(data.get("cmcp", {}), dict)):
             raise ValueError(f"Invalid agent settings: {path}")
+        for name, options in data.get("cmcp", {}).items():
+            if (not name or name in offered or not isinstance(options, dict)
+                    or not all(isinstance(v, CMCP_OPTIONS.get(k, ())) for k, v in options.items())):
+                raise ValueError(f"Invalid or duplicate cmcp server {name!r} in {path}")
+            offered[name] = options
         work = work or data.get("claudeWork", False)
-        for key, target in (("claudeDeniedServers", denied), ("claudeDisabledPlugins", disabled)):
-            items = data.get(key, [])
-            if not isinstance(items, list) or not all(isinstance(s, str) and s for s in items):
-                raise ValueError(f"Expected a list of names for {key} in {path}")
-            target.extend(items)
+        items = data.get("claudeDisabledPlugins", [])
+        if not isinstance(items, list) or not all(isinstance(s, str) and s for s in items):
+            raise ValueError(f"Expected a list of names for claudeDisabledPlugins in {path}")
+        disabled.extend(items)
         for name, command in data.get("mcp", {}).items():
             if not isinstance(command, str) or not command or pathlib.Path(command).is_absolute():
                 raise ValueError(f"Expected a relative executable path for {name!r} in {path}")
@@ -264,7 +275,7 @@ def overlay_settings() -> tuple[list[str], list[str], dict, bool]:
             if not launcher.is_file() or not os.access(launcher, os.X_OK):
                 raise ValueError(f"Missing executable: {launcher}")
             servers[name] = {"command": str(launcher), "enabled": True}
-    return denied, disabled, servers, work
+    return offered, disabled, servers, work
 
 
 def config_bytes(path: pathlib.Path) -> bytes | None:
@@ -301,8 +312,60 @@ def extend_unique(settings, key, items):
             entries.append(item)
 
 
+def claude_servers() -> dict:
+    """The MCP servers that the user added to the ~/.claude login."""
+    path = HOME / ".claude.json"
+    return json.loads(path.read_text()).get("mcpServers", {}) if path.is_file() else {}
+
+
+def register_servers(servers):
+    """Add our servers to the ~/.claude login, where cmcp finds them. Keep an entry that is already there."""
+    claude = shutil.which("claude")
+    if not claude:
+        return
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    wanted = CMCP_SERVERS | {name: (spec["command"],) for name, spec in servers.items()}
+    for name, (target, *args) in wanted.items():
+        remote = target.startswith("https://")
+        target = target if remote else shutil.which(target)
+        if target and name not in claude_servers():
+            transport = "http" if remote else "stdio"
+            subprocess.run([claude, "mcp", "add", "--scope", "user", "--transport", transport, name, "--", target, *args],
+                           env=env, check=True, stdout=subprocess.DEVNULL)
+
+
+def require_cmcp():
+    cmcp = shutil.which("cmcp")
+    if not cmcp:
+        return
+    version = subprocess.run([cmcp, "--version"], capture_output=True, text=True, check=True).stdout.split()[-1]
+    if tuple(int(part) for part in version.split(".")[:3]) < CMCP_VERSION:
+        wanted = ".".join(map(str, CMCP_VERSION))
+        raise RuntimeError(f"cmcp {version} is too old. Upgrade claude-mcp-call to {wanted}, then run sync-agents again")
+
+
+def sync_cmcp(offered, check):
+    original = config_bytes(CMCP_CONFIG)
+    config = json.loads(original) if original is not None else {}
+    config |= {
+        "default_profile": "default",
+        "show_hidden": True,
+        "servers": list(offered),
+        "read_only": {
+            "servers": [name for name, options in offered.items() if options.get("readOnly")],
+            "allow": [tool for options in offered.values() for tool in options.get("readTools", [])],
+        },
+    }
+    if original is None or config != json.loads(original):
+        update_file(CMCP_CONFIG, original, (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode(), check)
+
+
 def sync_settings(check=False):
-    denied, disabled, servers, work = overlay_settings()
+    offered, disabled, servers, work = overlay_settings()
+    require_cmcp()
+    # Hide only what cmcp can start itself, so that no server is lost.
+    hidden = ["claude-artifacts", *claude_servers()]
+    sync_cmcp(offered, check)
     profiles = [".claude", ".copilot", ".pi/agent"]
     if work:
         profiles.append(".claude-work")
@@ -333,7 +396,13 @@ def sync_settings(check=False):
             for model in [name for name, saved in models.items() if saved.pop("autoCompactWindow", None) and not saved]:
                 del models[model]
         if profile in (".claude", ".claude-work"):
-            extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in denied))
+            settings["disableClaudeAiConnectors"] = True
+            # The switch above covers every connector, so single names are not needed.
+            settings["deniedMcpServers"] = [
+                entry for entry in settings.get("deniedMcpServers", [])
+                if not entry.get("serverName", "").startswith("claude.ai ")
+            ]
+            extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in hidden))
             for plugin in disabled:
                 settings.setdefault("enabledPlugins", {})[plugin] = False
             for name in SYNCED_EXCLUSIONS:
@@ -437,6 +506,7 @@ def main() -> int:
     if sys.argv[1:]:
         raise SystemExit("usage: sync-agents [--check-antigravity | --check-settings | --t3-mcp]")
     count = sync_skills()
+    register_servers(overlay_settings()[2])
     sync_settings()
     sync_global_prompts()
     sync_aisdlc_copilot()

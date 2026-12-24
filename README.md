@@ -144,12 +144,12 @@ On this Mac, `make check` verifies the prompt links and checks both shared skill
 `./bin/sync-agents` creates or updates Claude, Copilot, Pi and Codex settings.
 It disables Copilot’s GitHub MCP and eight extra skills, filters the same ten
 synced skills in Claude and Pi, and disables selected document skills in Codex.
-Google Drive tools stay connected. To check for drift, run
+To check for drift, run
 `./bin/sync-agents --check-settings`. Start fresh sessions after syncing.
 
 An overlay can supply `agent-settings.json` beside its README. Use
-`claudeWork` to initialize a work profile, `claudeDeniedServers` and
-`claudeDisabledPlugins` for additional names, and `mcp` for a map from server
+`claudeWork` to initialize a work profile, `claudeDisabledPlugins` for additional
+names, `cmcp` for the servers it adds to `cmcp`, and `mcp` for a map from server
 names to executable paths inside the overlay. Pi loads a generated extension.
 T3 registration uses its environment tool separately. Run
 `./bin/sync-agents --t3-mcp` to see the expected registrations.
@@ -161,6 +161,16 @@ in `~/.codex/config.toml`. It sets `model_context_window` to 500,000 tokens and
 Codex can add room for formatting and cap the window at the model maximum. The sync preserves other
 settings, including profile overrides, unrelated plugins and compaction settings. Start a
 fresh session to pick up the defaults.
+
+Claude sees no MCP servers except the ones that T3 Code itself provides. The sync turns off
+the claude.ai connectors, denies the servers in `~/.claude.json`, and writes
+`~/.config/claude-mcp-call/config.json`, so that [`cmcp`](https://github.com/Yarden-zamir/claude-mcp-call)
+still reaches them with the login of `~/.claude`. It also registers Atuin, Cloudflare and the overlays' `mcp`
+servers there. `cmcp` offers only the listed servers: the ones in
+`bin/sync-agents` and the `cmcp` entries of each overlay, such as
+`{"cmcp": {"mail": {"readOnly": true, "readTools": ["mail_search"]}}}`. `readOnly` refuses every
+tool that changes something, and `readTools` names read tools that `cmcp` does not recognise as such.
+It needs `cmcp` 1.2.0. With an older one, the sync stops before it hides anything.
 
 Every Claude profile gets `autoCompactWindow` set to 800,000 tokens, for all models. Claude Code
 compacts 33,000 tokens before that, at about 767,000. The sync removes sizes that

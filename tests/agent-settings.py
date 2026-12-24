@@ -1,5 +1,6 @@
 """Run from fresh-home.sh only. The fixture owns all settings below."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +12,27 @@ repo = Path.cwd()
 # Only inside the fixture: this checkout under HOME, the overlay a sibling container.
 assert repo.is_relative_to(home.resolve()) and overlay.resolve().parents[1] == repo.parents[1]
 sync = "./bin/sync-agents"
+
+# fresh-home.sh puts this folder first in PATH, with a stand-in for cmcp.
+tools = home / "tools"
+(tools / "claude").write_text('''#!/usr/bin/env python3
+import json, os, pathlib, sys
+assert sys.argv[1:6] == ["mcp", "add", "--scope", "user", "--transport"] and sys.argv[8] == "--"
+assert "CLAUDE_CONFIG_DIR" not in os.environ
+path = pathlib.Path.home() / ".claude.json"
+data = json.loads(path.read_text())
+data["mcpServers"][sys.argv[7]] = {"type": sys.argv[6], "target": sys.argv[9:]}
+path.write_text(json.dumps(data))
+''')
+
+
+def cmcp_version(version):
+    (tools / "cmcp").write_text(f"#!/bin/sh\necho claude-mcp-call {version}\n")
+    (tools / "cmcp").chmod(0o700)
+
+
+(tools / "claude").chmod(0o700)
+os.environ["CLAUDE_CONFIG_DIR"] = str(home / "other")
 
 
 def run(*args, fails=False):
@@ -24,9 +46,12 @@ work = home / ".claude-work/settings.json"
 copilot = home / ".copilot/settings.json"
 pi = home / ".pi/agent/settings.json"
 codex = home / ".codex/config.toml"
+cmcp = home / ".config/claude-mcp-call/config.json"
+login = home / ".claude.json"
 extension = pi.parent / "extensions/dotfiles-mcp.ts"
 assert not work.exists() and not extension.exists()
 assert json.loads(run("--t3-mcp")) == {}
+assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare"]
 assert len(json.loads(copilot.read_text())["disabledSkills"]) == 8
 assert json.loads(claude.read_text())["skillOverrides"]["morning"] == "off"
 assert len(json.loads(pi.read_text())["skills"]) == 10
@@ -38,13 +63,16 @@ launcher.chmod(0o700)
 policy = overlay / "agent-settings.json"
 policy.write_text(json.dumps({
     "claudeWork": True,
-    "claudeDeniedServers": ["example"],
+    "cmcp": {"example": {}, "mail": {"readOnly": True, "readTools": ["mail_search"]}},
     "claudeDisabledPlugins": ["sample@synced"],
     "mcp": {"example": launcher.name},
 }))
+login.write_text('{"mcpServers": {"atuin": {"command": "atuin"}}, "other": 1}')
+cmcp.write_text('{"aliases": {"m": "mail"}, "servers": ["removed"], "read_only": {"allow": ["removed"]}}')
 synced = home / ".claude/skills/synced"
 synced.mkdir()
 claude.write_text(json.dumps({
+    "deniedMcpServers": [{"serverName": "claude.ai Mail"}, {"serverName": "local"}, {"serverUrl": "https://example.invalid"}],
     "model": "custom", "skillOverrides": {"local": "on", "pdf": "on"},
     "enableArtifact": True, "permissions": {"defaultMode": "bypassPermissions", "deny": ["WebFetch"]},
     "modelSettings": {"a": {"autoCompactWindow": 1000000}, "b": {"autoCompactWindow": 1000000, "effortLevel": "low"}},
@@ -78,10 +106,22 @@ assert set(json.loads(aisdlc.read_text())) == {"enableArtifact", "permissions", 
 assert json.loads(claude.read_text())["modelSettings"] == {"b": {"effortLevel": "low"}}
 for profile in (claude, work):
     data = json.loads(profile.read_text())
-    assert {"serverName": "example"} in data["deniedMcpServers"]
+    assert data["disableClaudeAiConnectors"] is True
+    kept = [{"serverName": "local"}, {"serverUrl": "https://example.invalid"}] if profile == claude else []
+    assert data["deniedMcpServers"] == kept + [{"serverName": n} for n in ("claude-artifacts", "atuin", "cloudflare", "example")]
     assert data["enabledPlugins"]["sample@synced"] is False
     assert data["skillOverrides"]["pdf"] == "off"
     assert data["skillOverrides"]["anthropic-skills:pdf"] == "off"
+assert json.loads(login.read_text()) == {"other": 1, "mcpServers": {
+    "atuin": {"command": "atuin"},  # an existing entry stays as it is
+    "cloudflare": {"type": "http", "target": ["https://mcp.cloudflare.com/mcp"]},
+    "example": {"type": "stdio", "target": [str(launcher.resolve())]},
+}}
+assert json.loads(cmcp.read_text()) == {
+    "aliases": {"m": "mail"}, "default_profile": "default", "show_hidden": True,
+    "servers": ["atuin", "cloudflare", "example", "mail"],
+    "read_only": {"servers": ["mail"], "allow": ["mail_search"]},
+}
 assert json.loads(claude.read_text())["model"] == "custom"
 assert json.loads(claude.read_text())["permissions"]["defaultMode"] == "bypassPermissions"
 if Path("/opt/homebrew/bin/bash").is_file():
@@ -102,12 +142,19 @@ entries = config["skills"]["config"]
 assert len(entries) == 11 and entries[0] == {"name": "local", "enabled": True}
 assert all(not entry["enabled"] for entry in entries[1:])
 assert any(entry["name"] == "google-drive:google-docs" for entry in entries)
-files = (claude, work, aisdlc, pi, copilot, codex, extension)
+files = (claude, work, aisdlc, pi, copilot, codex, extension, cmcp, login)
 before = {p: p.read_bytes() for p in files}
 run()
 run("--check-settings")
 assert before == {p: p.read_bytes() for p in files}
-assert all(p.stat().st_mode & 0o077 == 0 for p in files)
+assert all(p.stat().st_mode & 0o077 == 0 for p in files if p != login)
+# An old cmcp refuses the config, so nothing may be hidden or written yet.
+cmcp_version("1.1.0")
+claude.write_text("{}")
+assert "too old" in run(fails=True)
+assert claude.read_text() == "{}" and cmcp.read_bytes() == before[cmcp]
+claude.write_bytes(before[claude])
+cmcp_version("1.10.0")
 for bad in ('{"disabledSkills":"invalid"}', '{'):
     copilot.write_text(bad)
     run(fails=True)
@@ -126,6 +173,10 @@ policy.write_text('{"mcp":{"invalid":"../outside"}}')
 assert "Invalid or duplicate" in run(fails=True)
 policy.write_text('{"mcp":{"invalid":false}}')
 assert "relative executable" in run(fails=True)
+for bad in ('{"cmcp":{"atuin":{}}}', '{"cmcp":{"mail":{"readOnly":"yes"}}}', '{"cmcp":{"mail":{"readonly":true}}}'):
+    policy.write_text(bad)
+    assert "cmcp server" in run(fails=True)
 policy.unlink()
 run()
+assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare"]
 assert str(launcher.resolve()) not in extension.read_text()
