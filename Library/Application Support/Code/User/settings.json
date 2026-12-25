@@ -381,10 +381,9 @@
   "git.detectWorktrees": true,
   "window.title": "${activeEditorShort}${separator}${activeRepositoryName}${separator}${activeRepositoryBranchName}${separator}${profileName} (${folderPath})",
   "editor.renderControlCharacters": false,
-  "gitlens.ai.model": "vscode",
-  "gitlens.ai.vscode.model": "copilotcli:claude-sonnet-5",
   "chat.tools.terminal.autoApprove": {
     "sde": true
   },
   "security.promptForLocalFileProtocolHandling": false,
+  "claudeCode.newLook": true,
 }

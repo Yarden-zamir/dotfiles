@@ -14,14 +14,9 @@
     "animations": true,
     "iconStyle": "system",
     "interfaceSize": "standard",
-    "compactMode": true,
+    "compactMode": false,
     "widgets": {
-      "cards": [
-        {
-          "id": "worldClocks",
-          "span": 12
-        }
-      ],
+      "cards": [],
       "hidden": false,
       "hideTitles": false,
       "zones": [
@@ -223,7 +218,7 @@
     "commands": {}
   },
   "notes": {
-    "enabled": false,
+    "enabled": true,
     "rendersMarkdown": true,
     "showsFormattingBar": true,
     "showsInMenuBar": false,
@@ -255,10 +250,10 @@
     }
   },
   "windowManagement": {
-    "enabled": false,
+    "enabled": true,
     "showInLauncher": true,
     "gap": 0,
-    "cycle": "off",
+    "cycle": "sizes",
     "wrapDisplays": true,
     "keepProportions": true,
     "layoutsShowInLauncher": true,

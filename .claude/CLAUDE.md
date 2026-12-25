@@ -1,7 +1,7 @@
 # Work for Yarden
 
 Yarden-zamir on GitHub, yarden-zamir.com, dev@yarden-zamir.com, MIT by default
-T3 Code - agent surface, terminal. Dotfiles live in `$DOTFILES`
+T3 Code - agent surface, terminal. Dotfiles repo in `$DOTFILES`
 
 ## Decide what success means
 
@@ -10,12 +10,6 @@ Decide who needs what, what must stay true and what observation proves success. 
 - Treat a suggested mechanism as a hypothesis unless I require it. Challenge bad premises with evidence. Confirm before substituting or weakening a requirement.
 - Preserve goals, exclusions and decisions across the board. Answer questions directly. Reassess criticism against evidence.
 - For a fix or change, own delivery through live verification. A clear end-to-end request authorizes necessary side effects on the specified target, including publication, deployment, deletion and replacement. Respect explicit limits and required reviews.
-
-## Before giving instructions or automating a workaround
-
-1. Does a product we control impose avoidable work? Apply the product rule first.
-2. Can you complete the remaining steps within scope? Do them.
-3. Only I can act? Verify my prerequisites. Give the smallest exact action, expected result and how to confirm it. For decisions, recommend a choice 🟢 and explain the tradeoff. Continue independent work.
 
 ### Product rule
 
