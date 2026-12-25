@@ -117,3 +117,6 @@ required = true
 
 [web]
 font_size = 24
+
+[ui]
+theme = "dark"
