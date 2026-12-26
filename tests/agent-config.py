@@ -23,11 +23,8 @@ T3_AGY_DIR = HOME / ".t3" / "userdata" / "providers" / "antigravity"
 AISDLC_HOME = HOME / ".local" / "share" / "aisdlc-home"
 
 SETTINGS_PARITY_IGNORE = {"apiKeyHelper", "model"}
-ENV_PARITY_IGNORE_PREFIXES = ("ANTHROPIC_",)
-# The claude-proxy installer writes the local proxy client key as `x-api-key: ...` here, so that
-# Claude Code keeps the claude.ai login (claude-proxy PR #6). The key only opens the local proxy.
-# Revisit if this header ever carries an upstream key.
-SECRET_ENV_ALLOWED = {"ANTHROPIC_CUSTOM_HEADERS"}
+# Claude Code talks to Anthropic directly. These would send it through a proxy.
+PROXY_ENV = {"ANTHROPIC_BASE_URL", "ANTHROPIC_CUSTOM_HEADERS", "ANTHROPIC_AUTH_TOKEN"}
 SECRET_ENV_SUBSTRINGS = ("x-api-key", "sk-", "ghp_", "gho_", "xoxb-", "xoxp-")
 
 
@@ -187,8 +184,8 @@ def check_settings_and_mcps(errors: list[str]) -> None:
     for label, cfg in (("claude", p), ("claude-work", w)):
         env = cfg.get("env", {})
         for k, v in env.items():
-            if k in SECRET_ENV_ALLOWED:
-                continue
+            if k in PROXY_ENV:
+                fail(errors, f"{label} settings env sets {k}, which sends Claude Code through a proxy")
             lowered = f"{k}={v}".lower()
             for needle in SECRET_ENV_SUBSTRINGS:
                 if needle in lowered:
@@ -197,12 +194,7 @@ def check_settings_and_mcps(errors: list[str]) -> None:
             fail(errors, f"Stale autoMode.environment present in {label} settings.json")
 
     def normalized(cfg: dict) -> dict:
-        out = {k: v for k, v in cfg.items() if k not in SETTINGS_PARITY_IGNORE}
-        if "env" in out and isinstance(out["env"], dict):
-            out["env"] = {
-                k: v for k, v in out["env"].items() if not k.startswith(ENV_PARITY_IGNORE_PREFIXES)
-            }
-        return out
+        return {k: v for k, v in cfg.items() if k not in SETTINGS_PARITY_IGNORE}
 
     np, nw = normalized(p), normalized(w)
     if np != nw:
