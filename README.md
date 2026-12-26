@@ -133,6 +133,7 @@ Before adding a permanent rule, check whether a type, constraint, helper, test o
 
 - [Agent coordination](skills/agent-coordination/SKILL.md) covers the brief, one writer per domain and checkout, independent review and explicit handback.
 - [PR workflow](skills/pr-workflow/SKILL.md) carries requested fixes and changes through review, integration, release and live verification where applicable. Explicit limits such as local-only work take precedence.
+- [Catch up](skills/catch-up/SKILL.md) brings an old thread or pull request to a decision: close it with evidence, or rebase and push it.
 - [Writing](skills/writing/SKILL.md) guides replies, documents and messages for people.
 - [Writing for agents](skills/writing-for-agents/SKILL.md) guides prompts, skills and automation instructions. Test what an agent does with them.
 
