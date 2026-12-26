@@ -7,7 +7,7 @@ description: "Prepare, attach or verify visual evidence for GitHub pull requests
 
 Identify the intended audience, repository, revision and destination. Prepare images privately for drafts. Upload only within authorized publication. Include images in the description of a visual pull request.
 
-1. Capture the changed behavior with representative synthetic data. Show light and dark variants for each visible change. Check at relevant viewport sizes and preserve enough context to identify the state. Use genuine CLI output for terminal changes.
+1. Capture the changed behavior with representative synthetic data. Use light mode. Add dark mode when the change affects it, including shared styles. Check at relevant viewport sizes and preserve enough context to identify the state. Use genuine CLI output for terminal changes.
 2. Follow the host’s capture rules. In T3 use preview tools for requested browser work, starting with `preview_status`. For other verification use available project tests or approved local fixtures. Separate missing browser dependencies from application failures. Keep machine setup, login and elevated changes within their own authority.
 3. Inspect the actual images and alt text. Exclude personal data, work titles, private URLs, logs with sensitive values and unrelated tabs. Keep captures outside tracked paths unless the repo explicitly stores them.
 4. Use T3’s pull request tools when supplied. Check attachment support and current body first. If the available path cannot attach, retain the private files and report the exact gap. Where GitHub CLI is the authorized interface, check the specific command’s `--help` for `--attach` support. Use a matching local Markdown path and meaningful alt text.

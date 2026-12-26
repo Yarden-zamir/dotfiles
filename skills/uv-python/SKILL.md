@@ -1,6 +1,6 @@
 ---
 name: uv-python
-description: "Use uv for Python projects, tools, dependencies and ad hoc calculations, parsing, file transformations or checks that need more than a trivial shell command."
+description: "Never invoke python, python3 or pip directly: a shim blocks them for agents. Use uv for Python projects, tools, dependencies and ad hoc calculations, parsing, file transformations or checks that need more than a trivial shell command."
 license: MIT
 ---
 
