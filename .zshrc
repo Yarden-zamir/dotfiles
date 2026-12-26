@@ -19,3 +19,14 @@ if [[ -d "$HOME/.bun" ]]; then
   export PATH="$BUN_INSTALL/bin:$PATH"
   [[ -s "$BUN_INSTALL/_bun" ]] && source "$BUN_INSTALL/_bun"
 fi
+
+# T3 Code takes its PATH from this shell, and each folder without the program costs a failed start that
+# CrowdStrike Falcon also handles. Most programs come from Homebrew, so it goes first. Exceptions: the
+# shims must win over its python3, and rustup over its cargo.
+if [[ -d /opt/homebrew/bin ]]; then
+  first=("$DOTFILES/bin/shims")
+  [[ -x $HOME/.cargo/bin/rustup ]] && first+=("$HOME/.cargo/bin")
+  first+=(/opt/homebrew/bin)
+  path=($first ${path:|first})
+  unset first
+fi
