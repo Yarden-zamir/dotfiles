@@ -57,7 +57,7 @@ shared="$project/_shared"
 [ -d "$project/.bare" ] || fail "not a bare + worktree container: $project"
 [ -d "$shared" ] || fail "no shared directory: $shared"
 
-sources=$(find "$shared" ! -type d) || fail "could not scan $shared"
+folders=$(find "$shared" -type d) || fail "could not scan $shared"
 status=0
 
 # info/exclude lives in the common Git directory, so every worktree shares it.
@@ -69,8 +69,8 @@ esac
 mkdir -p "$(dirname "$exclude")" && touch "$exclude" || fail "could not open $exclude"
 exclude_header='# Local files linked from _shared by git-shared-link'
 
-# Collects "/<rel>" lines and writes the missing ones once at the end. One process per file here
-# made every checkout of a large _shared start over a thousand programs.
+# Collects "/<rel>" lines and writes the missing ones once at the end. One process per file made
+# every checkout of a large _shared start over a thousand programs, so work per folder instead.
 newline='
 '
 linked=
@@ -88,57 +88,85 @@ write_excludes() {
   printf '%s\n' "$missing" >>"$exclude"
 }
 
-while IFS= read -r source || [ -n "$source" ]; do
-  [ -n "$source" ] || continue
+# True for what _shared offers to link: everything except folders, .DS_Store and a pattern without a match.
+linkable() {
+  case "${1##*/}" in . | .. | .DS_Store) return 1 ;; esac
+  [ -L "$1" ] || { [ -e "$1" ] && [ ! -d "$1" ]; }
+}
 
-  rel=${source#"$shared"/}
-  case "$rel" in
-    .DS_Store | */.DS_Store) continue ;;
-  esac
+# The folder of the worktree that mirrors $folder of _shared.
+place_of() {
+  rel=${folder#"$shared"}
+  place="$worktree$rel"
+}
 
+# Links the collected names of one folder with one process.
+link_all() {
+  [ "$#" -gt 0 ] || return 0
+  ln -s "$@" "$place/" || status=1
+  for link; do
+    name=${link##*/}
+    if [ -L "$place/$name" ]; then
+      exclude_link "${prefix}$name"
+      info "linked ${prefix}$name -> $link"
+    else
+      warn "failed to link ${prefix}$name -> $link"
+      status=1
+    fi
+  done
+}
+
+# Make all missing folders at once. One that fails is reported below, with its files.
+set --
+while IFS= read -r folder; do
+  place_of
+  [ -d "$place" ] && continue
+  for source in "$folder"/* "$folder"/.*; do
+    linkable "$source" || continue
+    set -- "$@" "$place"
+    break
+  done
+done <<EOF
+$folders
+EOF
+[ "$#" -eq 0 ] || mkdir -p "$@" || status=1
+
+while IFS= read -r folder; do
+  place_of
+  prefix=${rel#/}
+  prefix=${prefix:+$prefix/}
   # One ".." for the worktree directory, plus one per directory in $rel.
   up="../"
-  dir=${rel%/*}
-  if [ "$dir" != "$rel" ]; then
-    rest=$dir
-    while [ -n "$rest" ]; do
-      up="../$up"
-      case "$rest" in
-        */*) rest=${rest%/*} ;;
-        *) rest= ;;
-      esac
-    done
-  fi
+  rest=$rel
+  while [ -n "$rest" ]; do
+    up="../$up"
+    rest=${rest%/*}
+  done
 
-  target="$worktree/$rel"
-  link="${up}_shared/$rel"
+  set --
+  for source in "$folder"/* "$folder"/.*; do
+    linkable "$source" || continue
+    name=${source##*/}
+    target="$place/$name"
+    link="${up}_shared/$prefix$name"
 
-  # -ef is a shell builtin. readlink only runs when _shared holds a broken link itself.
-  if [ -L "$target" ] && { [ "$target" -ef "$source" ] || [ "$(readlink "$target")" = "$link" ]; }; then
-    exclude_link "$rel"
-    continue
-  fi
-
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    warn "$rel already exists in $worktree, skipping"
-    continue
-  fi
-
-  if ! { [ -d "${target%/*}" ] || mkdir -p "${target%/*}"; }; then
-    warn "could not create parent directory for $rel"
-    status=1
-    continue
-  fi
-
-  if ln -s "$link" "$target"; then
-    exclude_link "$rel"
-    info "linked $rel -> $link"
-  else
-    warn "failed to link $rel -> $link"
-    status=1
-  fi
+    # -ef is a shell builtin. readlink only runs when _shared holds a broken link itself.
+    if [ -L "$target" ] && { [ "$target" -ef "$source" ] || [ "$(readlink "$target")" = "$link" ]; }; then
+      exclude_link "$prefix$name"
+    elif [ -e "$target" ] || [ -L "$target" ]; then
+      warn "$prefix$name already exists in $worktree, skipping"
+    elif [ ! -d "$place" ]; then
+      warn "could not create parent directory for $prefix$name"
+      status=1
+    else
+      set -- "$@" "$link"
+      # Stay far below the limit for the arguments of one process.
+      [ "$#" -lt 500 ] || { link_all "$@"; set --; }
+    fi
+  done
+  link_all "$@"
 done <<EOF
-$sources
+$folders
 EOF
 
 write_excludes || warn "could not update $exclude"
