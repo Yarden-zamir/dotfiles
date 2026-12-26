@@ -16,6 +16,16 @@ try {
     Set-Content "$testHome\.claude\settings.json" '{"autoUpdatesChannel":"stable","env":{"KEEP_ME":"yes"}}'
     Set-Content "$testHome\.claude\.credentials.json" 'sentinel-not-a-real-credential'
     Set-Content "$testHome\.codex\config.toml" "model = `"old`"`n[desktop]`nkeep = true`n"
+    $linksWork = $true
+    try {
+        New-Item -ItemType Directory -Path "$testHome\.claude\skills" -Force | Out-Null
+        foreach ($name in 'uv-python', 'moved-away') {
+            New-Item -ItemType SymbolicLink -Path "$testHome\.claude\skills\$name" -Target "$(Split-Path $PSScriptRoot -Parent)\.claude\skills\$name" | Out-Null
+        }
+    } catch { $linksWork = $false; Write-Host 'SKIP: this machine allows no symbolic links.' }
+    $oldBlock = (Get-Content "$PSScriptRoot\profile.ps1" -Raw).TrimEnd()
+    New-Item -ItemType Directory -Path (Split-Path $testProfile -Parent) -Force | Out-Null
+    Set-Content $testProfile "`$keepMe = 'yes'`n`n$oldBlock`n`n$oldBlock"
     & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile
     Assert-True ($LASTEXITCODE -eq 0) 'Installer Git commands failed.'
     $settings = Get-Content "$testHome\.claude\settings.json" -Raw | ConvertFrom-Json
@@ -31,6 +41,15 @@ try {
     Assert-True ((Get-FileHash "$testHome\.copilot\copilot-instructions.md").Hash -eq $sharedHash) 'Copilot instructions differ from shared instructions.'
     foreach ($skillsDir in @("$testHome\.claude\skills", "$testHome\.agents\skills", "$testHome\.gemini\config\skills")) {
         Assert-True (Test-Path "$skillsDir\uv-python\SKILL.md") "uv-python skill missing from $skillsDir."
+    }
+    Assert-True (-not (Get-Item "$testHome\.claude\skills\moved-away" -Force -ErrorAction SilentlyContinue)) 'A dead link into the repository stayed.'
+    if ($linksWork) {
+        $foreignHome = Join-Path $temporary 'foreign'
+        New-Item -ItemType Directory -Path "$foreignHome\.claude\skills" -Force | Out-Null
+        New-Item -ItemType SymbolicLink -Path "$foreignHome\.claude\skills\uv-python" -Target (Join-Path $temporary 'not-ours') | Out-Null
+        $refused = $false
+        try { & "$PSScriptRoot\install.ps1" -HomeDirectory $foreignHome -ProfilePath "$foreignHome\profile.ps1" } catch { $refused = "$_" -like 'Refuse to replace*' }
+        Assert-True $refused 'The installer replaced a link that is not ours.'
     }
     Assert-True ((git config --global user.email) -eq 'dev@yarden-zamir.com') 'Git identity differs.'
     Assert-True ((git config --global core.autocrlf) -eq 'input') 'Git line endings differ.'
@@ -49,6 +68,9 @@ try {
     & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile
     $after = @(Get-ChildItem $testHome -Recurse -Force | Where-Object Name -Like '*.backup-*').Count
     Assert-True ($before -eq $after) 'Unchanged reinstall created new backups.'
+    $profileText = Get-Content $testProfile -Raw
+    Assert-True ([regex]::Matches($profileText, 'function prompt').Count -eq 1) 'The profile holds the dotfiles block more than once.'
+    Assert-True ($profileText.Contains('$keepMe')) 'The profile lost a line that is not ours.'
     . $testProfile
     Push-Location $PSScriptRoot
     try {

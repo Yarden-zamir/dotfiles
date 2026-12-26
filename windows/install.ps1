@@ -11,13 +11,21 @@ $backupStamp = Get-Date -Format 'yyyyMMdd-HHmmss-fffffff'
 $developerMode = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense
 $useLinks = $developerMode -eq 1
 
+# A link into this repository whose target is gone, for example after a folder moved here.
+function Test-DeadRepositoryLink($Item) {
+    $root = $repository + [IO.Path]::DirectorySeparatorChar
+    return $Item.LinkType -eq 'SymbolicLink' -and "$($Item.Target)".StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and -not (Test-Path -LiteralPath $Item.Target)
+}
+
 function Install-Entry([string]$Source, [string]$Destination) {
     $sourceItem = Get-Item -LiteralPath $Source
     New-Item -ItemType Directory -Path (Split-Path $Destination -Parent) -Force | Out-Null
     $existing = Get-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
     if ($existing -and $existing.LinkType) {
         if ($existing.LinkType -eq 'SymbolicLink' -and $existing.Target -eq $sourceItem.FullName) { return }
-        throw "Refuse to replace a different link: $Destination"
+        if (-not (Test-DeadRepositoryLink $existing)) { throw "Refuse to replace a different link: $Destination" }
+        Remove-Item -LiteralPath $Destination -Force
+        $existing = $null
     }
     if ($existing -and -not $sourceItem.PSIsContainer -and -not $useLinks) {
         if ((Get-FileHash -LiteralPath $Source).Hash -eq (Get-FileHash -LiteralPath $Destination).Hash) { return }
@@ -65,6 +73,12 @@ function Sync-SkillDirectory([string]$DestinationRoot, [object[]]$Skills) {
                 Remove-Item -LiteralPath $stalePath -Recurse -Force
                 Write-Host "Pruned $stalePath"
             }
+        }
+    }
+    foreach ($link in Get-ChildItem -LiteralPath $DestinationRoot -Force) {
+        if (Test-DeadRepositoryLink $link) {
+            Remove-Item -LiteralPath $link.FullName -Force
+            Write-Host "Pruned $($link.FullName)"
         }
     }
     foreach ($skill in $Skills) {
@@ -128,10 +142,13 @@ foreach ($entry in $gitSettings.GetEnumerator()) {
     git config --global $entry.Key $entry.Value
     if ($LASTEXITCODE -ne 0) { throw "Could not set Git setting: $($entry.Key)" }
 }
-$profileBlock = (Get-Content "$PSScriptRoot\profile.ps1" -Raw).TrimEnd()
-$existingProfile = if (Test-Path $ProfilePath) { Get-Content $ProfilePath -Raw } else { '' }
 $start = '# >>> dotfiles >>>'
 $end = '# <<< dotfiles <<<'
+$profileBody = (Get-Content "$PSScriptRoot\profile.ps1" -Raw).ReplaceLineEndings("`n").TrimEnd()
+$profileBlock = "$start`n$profileBody`n$end"
+$existingProfile = if (Test-Path $ProfilePath) { "$(Get-Content $ProfilePath -Raw)".ReplaceLineEndings("`n") } else { '' }
+# Earlier versions added the block without the two marker lines, once per run.
+if (-not $existingProfile.Contains($start)) { $existingProfile = $existingProfile.Replace($profileBody, '').TrimEnd() }
 $startIndex = $existingProfile.IndexOf($start)
 $endIndex = if ($startIndex -ge 0) { $existingProfile.IndexOf($end, $startIndex) } else { -1 }
 $newProfile = if ($startIndex -ge 0 -and $endIndex -ge 0) {
