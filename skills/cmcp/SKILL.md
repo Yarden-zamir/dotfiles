@@ -14,6 +14,6 @@ Prefer a service's own CLI where one is installed, such as `gh` or `acli`.
 - **Earlier threads:** `cmcp atuin atuin_threads_search terms:='["word","other"]'` finds past agent sessions. Add `roles:='["user"]'` to skip agent replies. That still returns messages that agents sent to each other: only one that does not start with 🤖 or `[T3 Code:` can be Yarden's own words. `cmcp atuin atuin_threads_read` reads one.
 - **Extras:** `cmcp resources [srv]`, `cmcp resource <srv> <uri>`, `cmcp builtin WebFetch url=<url> prompt=raw`, `cmcp batch` (JSONL), `cmcp mcp --only <srvs> [--read-only] [--chrome]`.
 - **Refusals:** some servers are read-only on purpose. Report the refusal and never work around it. A server outside the list is not offered on this machine; the lists are in `bin/sync-agents` and each overlay's `agent-settings.json`.
-- **Sign-in & daemon:** on `needs-auth`, give Yarden the exact command that `cmcp ls` prints and stop. Omit `--no-daemon` unless isolating a call.
+- **Sign-in & daemon:** on `needs-auth`, give Yarden the exact command that `cmcp ls` prints, check `cmcp ls` until it is connected, then continue. Omit `--no-daemon` unless isolating a call.
 
 Read `chrome.md` before `--chrome` tab work and `watch.md` before `cmcp watch`.

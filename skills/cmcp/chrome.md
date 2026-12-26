@@ -8,4 +8,4 @@ Drives the user's logged-in Chrome browser via Claude Code's `claude-in-chrome` 
 - **Fast workflow:** prefer `browser_batch` (`'{"actions":[...]}'`) to combine clicks, typing, keys and waits into one round-trip. Use `read_page` / `find` refs for clicks, falling back to screenshot coordinates if a ref click silently misses on a React/SPA page.
 - **Screenshots:** `cmcp --chrome --save-images <dir> chrome computer '{"action":"screenshot","tabId":<id>}'` writes a `.jpg`. Look at it before you act on it.
 - **Gotchas:** `read_network_requests` starts recording on its first call (call early or reload once before reading); virtualized code viewers (e.g. GitHub blobs) truncate `get_page_text`—use read-only `javascript_tool` when full text is needed.
-- **Extension disconnected:** if `tabs_context_mcp` says the extension is not connected, stop and ask the user to reconnect the Claude extension in Chrome rather than looping.
+- **Extension disconnected:** if `tabs_context_mcp` says the extension is not connected, ask the user to reconnect the Claude extension in Chrome, check again until it is connected, then continue.

@@ -19,6 +19,7 @@ Decide who needs what, what must stay true and what observation proves success. 
 ## Choose and execute
 
 - Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Prototype both when close and cheap, experiment as much as required. Ask only about material ambiguity or missing authority. Never ask again for authority already granted.
+- When a step waits on me, tell me what to do, keep checking and continue by yourself. Repeat the step only if that is harmless. Use T3’s own waits for pull requests and agents.
 - Protect credentials. Never read process command lines or print full arguments. Use `ps -o pid,comm`. Isolate Git fixtures with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 
 ## Build and deliver
