@@ -69,12 +69,23 @@ esac
 mkdir -p "$(dirname "$exclude")" && touch "$exclude" || fail "could not open $exclude"
 exclude_header='# Local files linked from _shared by git-shared-link'
 
-# Adds "/<rel>" to the exclude file once. A backslash makes gitignore pattern characters literal.
+# Collects "/<rel>" lines and writes the missing ones once at the end. One process per file here
+# made every checkout of a large _shared start over a thousand programs.
+newline='
+'
+linked=
 exclude_link() {
-  pattern="/$(printf '%s' "$1" | sed 's/[][*?\\]/\\&/g')"
-  grep -qxF -- "$pattern" "$exclude" && return 0
+  linked="$linked/$1$newline"
+}
+
+write_excludes() {
+  [ -n "$linked" ] || return 0
+  # A backslash makes gitignore pattern characters literal.
+  missing=$(printf '%s' "$linked" | sed 's/[][*?\\]/\\&/g' |
+    awk -v file="$exclude" 'BEGIN { while ((getline line < file) > 0) seen[line] } !($0 in seen) { seen[$0]; print }') || return 1
+  [ -n "$missing" ] || return 0
   grep -qxF -- "$exclude_header" "$exclude" || printf '\n%s\n' "$exclude_header" >>"$exclude"
-  printf '%s\n' "$pattern" >>"$exclude" || warn "could not exclude $1 in $exclude"
+  printf '%s\n' "$missing" >>"$exclude"
 }
 
 while IFS= read -r source || [ -n "$source" ]; do
@@ -102,7 +113,8 @@ while IFS= read -r source || [ -n "$source" ]; do
   target="$worktree/$rel"
   link="${up}_shared/$rel"
 
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$link" ]; then
+  # -ef is a shell builtin. readlink only runs when _shared holds a broken link itself.
+  if [ -L "$target" ] && { [ "$target" -ef "$source" ] || [ "$(readlink "$target")" = "$link" ]; }; then
     exclude_link "$rel"
     continue
   fi
@@ -112,7 +124,7 @@ while IFS= read -r source || [ -n "$source" ]; do
     continue
   fi
 
-  if ! mkdir -p "$(dirname "$target")"; then
+  if ! { [ -d "${target%/*}" ] || mkdir -p "${target%/*}"; }; then
     warn "could not create parent directory for $rel"
     status=1
     continue
@@ -128,5 +140,7 @@ while IFS= read -r source || [ -n "$source" ]; do
 done <<EOF
 $sources
 EOF
+
+write_excludes || warn "could not update $exclude"
 
 exit "$status"
