@@ -91,8 +91,8 @@ cd main && make stow-dry-run && make stow
 `bin/` tools derive it from their own location, so the checkout can live at
 any depth; a flat `~/Github/dotfiles` works too. [Stow](Makefile) links individual files into `$HOME`. It leaves app directories writable and stops on conflicts.
 Use `make stow-adopt-dry-run` and `make stow-adopt` only to import reviewed home files into the checkout.
-Register Git maintenance with `git maintenance register --config-file ~/.config/git/maintenance.inc` after you create `~/.config/git`.
-Keep that file local.
+Register Git maintenance with `git maintenance register --config-file ~/.config/git/maintenance.inc`.
+`make stow` creates that file empty if it is missing. Keep it local.
 
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches and

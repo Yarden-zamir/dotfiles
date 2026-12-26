@@ -14,6 +14,10 @@ stow stow-dry-run stow-adopt stow-adopt-dry-run:
 	@for home in $(OVERLAY_HOMES); do \
 		stow $(STOW_FLAGS) --dir "$$(dirname "$$home")" --target "$(STOW_TARGET)" home || exit 1; \
 	done
+# .gitconfig includes this local file. An include that points at nothing makes T3 Code ask Git far more often.
+	@case $@ in *-dry-run) ;; *) \
+		mkdir -p "$(STOW_TARGET)/.config/git"; \
+		test -e "$(STOW_TARGET)/.config/git/maintenance.inc" || touch "$(STOW_TARGET)/.config/git/maintenance.inc";; esac
 
 sync:
 	./bin/sync-secrets

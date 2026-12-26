@@ -48,8 +48,14 @@ echo example > "$overlay/skills/example/SKILL.md"
 touch "$overlay/skills/example/.private"
 chmod +x "$overlay/skills/example/SKILL.md"
 agy="$HOME/.gemini/config/skills"
+maintenance="$HOME/.config/git/maintenance.inc"
+make stow-dry-run
+test ! -e "$maintenance"
 for pass in 1 2; do
   make stow sync
+  # Made empty when missing, then never changed.
+  if [ "$pass" = 1 ]; then test -f "$maintenance" && test ! -s "$maintenance"; echo '# kept' > "$maintenance"
+  else grep -qx '# kept' "$maintenance"; fi
   grep -qx '# Keep local preferences.' "$config"
   grep -qx 'model_context_window = 500000 # previous default' "$config"
   grep -qx 'tool_output_token_limit = 5000' "$config"
