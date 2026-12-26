@@ -32,7 +32,7 @@ directory: [`zshenv/`](zshenv), [`zprofile/`](zprofile), [`zshrc/`](zshrc).
   while it edits and pops it before a command runs, so modified keys arrive as
   CSI-u sequences in Ghostty and T3 Code terminals, local or over ssh.
 - [`zshrc/post-init/bindings.zsh`](zshrc/post-init/bindings.zsh):
-  `ctrl+space` navgator, `ctrl+n` new project, `ctrl+s` AI sessions, and the
+  `ctrl+space` navgator, `ctrl+n` create in navgator, `ctrl+s` AI sessions, and the
   rest.
 - Plugins load with [gh_source](https://github.com/yarden-zamir/gh-source),
   which bootstraps itself from

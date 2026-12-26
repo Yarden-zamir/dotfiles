@@ -1,7 +1,3 @@
-# Homebrew-managed; enable exactly one setup path.
-# source "$(brew --prefix navgator)/share/navgator/navgator.zsh"
-
-# Local checkout managed by gh-source.
-gh_source Yarden-zamir/navgator/scripts/navgator.zsh \
-    --skip-build-if-present target/release/navgator \
-    --build cargo build --release
+# The widgets `navigate` and `navgator-create` ask the running navgator app and go
+# to the folder. The command comes from Homebrew (yarden-zamir/tap/navgator).
+gh_source Yarden-zamir/navgator/scripts/navgator.zsh

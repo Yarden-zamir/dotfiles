@@ -1,122 +1,61 @@
-"$schema" = "https://raw.githubusercontent.com/Yarden-zamir/navgator/main/config-schema.json"
+# navgator. "navgator config check" checks it, and the settings of the app
+# (cmd+,) write here too. Folders with repos are found by themselves, at any
+# depth, so there is no list of owners.
 
-[paths]
+[look]
+theme = "neo-brutalism"
+mode = "dark"
 
-index_folders = ["/Users/kcw/Github", "/Users/kcw/Desktop"]
-static_items = [
-    "/opt/homebrew",
-    "/Users/kcw/Downloads",
-    "/Users/kcw/Library/Application Support/ModrinthApp/profiles/Create ptd 2",
-    "/Users/kcw/Library/Application Support/ModrinthApp/profiles/Create Prepare to Dye",
-    "/Users/kcw/.aws",
-]
+[[sources]]
+plugin = "folders"
+name = "code"
+path = "~/Github"
 
-[sort]
-default = "recents"
+[[sources]]
+plugin = "folders"
+name = "desktop"
+path = "~/Desktop"
+depth = 1
 
-[sort.ignore]
-recents = ["/Users/kcw/Downloads", "/opt/homebrew"]
+[[sources]]
+plugin = "folders"
+name = "places"
+path = "/opt/homebrew"
+depth = 0
 
-[actions]
-include_defaults = true
-picker = [
-    "open-t3",
-    "open-vs-code",
-    "open-github-desktop",
-    "open-intellij",
-    "open-rider",
-    "open-claude-session",
-    "navigate-to",
-    "open-finder",
-    "open-repo-online",
-]
+[[sources]]
+plugin = "folders"
+name = "places"
+path = "~/Downloads"
+depth = 0
 
-[[actions.items]]
-id = "open-finder"
-label = "Open in Finder"
-icon = "󰉋"
-type = "command"
-command = "open"
-args = ["{path}"]
+[[sources]]
+plugin = "folders"
+name = "places"
+path = "~/.aws"
+depth = 0
 
-# T3 Code: open the path in its T3 project and start a new thread.
-# bin/t3-open-path maps a bare+container checkout to its primary checkout (the HEAD branch worktree).
-[[actions.items]]
+[[sources]]
+plugin = "github"
+
+[[rules]]
+when = "is:archived"
+hide = true
+
+[[rules]]
+when = "in:github is:untouched !is:local"
+hide = true
+
+[[rules]]
+when = "in:places"
+boost = -50
+
+[[actions]]
 id = "open-t3"
 label = "Open in T3 Code"
-icon = ""
-type = "command"
-# zsh -c loads ~/.zshenv, which sets $DOTFILES; navgator-web runs without it.
-command = "/bin/zsh"
-args = ["-c", 'exec "$DOTFILES/bin/t3-open-path" "$1"', "t3-open-path", "{path}"]
+icon = "app:T3 Code (Nightly)"
+when = "is:local"
+run = ["/bin/zsh", "-c", 'exec "$DOTFILES/bin/t3-open-path" "$1"', "t3-open-path", "{path}"]
 
-# Rider is a JetBrains Toolbox install (~/Applications/Rider.app). Its
-# Toolbox launcher is named `rider1`, is not on PATH, and itself runs
-# `open -na .../Rider.app`, so call open directly. If Rider moves to a
-# `rider` CLI on PATH, switch to it like the built-in `idea` action.
-[[actions.items]]
-id = "open-rider"
-label = "Open in Rider"
-icon = ""
-type = "command"
-command = "open"
-args = ["-na", "Rider", "--args", "{path}"]
-
-# include_defaults stays false: the built-in "New branch + worktree" would
-# otherwise sit next to the override below with the same label. "New
-# project" is a copy of the built-in.
-# The built-in worktree recipe runs `git worktree add ../{branch}`, which
-# nests slashed branch names and skips the bare+container rules. This one
-# calls bin/wt-new (the only door to worktree creation). success_path stays
-# on the selected path. gator runs this with sh, so ask zsh for $DOTFILES
-# when navgator-web started without it.
-[create]
-include_defaults = false
-
-[[create.items]]
-label = "New project"
-icon = "󰉋"
-shell = 'mkdir -p "$NAVGATOR_CREATE_PARENT/$NAVGATOR_CREATE_NAME"'
-success_path = "{parent}/{name}"
-
-[[create.items.prompts]]
-name = "name"
-label = "Project name"
-type = "text"
-required = true
-
-[[create.items.prompts]]
-name = "parent"
-label = "Parent folder"
-type = "path"
-default = "~/Github"
-required = true
-
-[[create.items]]
-label = "New branch + worktree"
-icon = ""
-current_dir = "{path}"
-success_path = "{path}"
-shell = '''
-dotfiles=${DOTFILES:-$(/bin/zsh -c 'print -r -- $DOTFILES')}
-"$dotfiles/bin/wt-new" "$NAVGATOR_CREATE_BRANCH" "$NAVGATOR_CREATE_BASE"
-'''
-
-[[create.items.prompts]]
-name = "branch"
-label = "Branch name"
-type = "text"
-required = true
-
-[[create.items.prompts]]
-name = "base"
-label = "Base branch"
-type = "text"
-default = "main"
-required = true
-
-[web]
-font_size = 24
-
-[ui]
-theme = "dark"
+[plugins.apps]
+first = ["Visual Studio Code", "Rider", "IntelliJ IDEA", "GitHub Desktop"]

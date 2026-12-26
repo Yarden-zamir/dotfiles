@@ -137,7 +137,7 @@ for _zk_widget in navigate navgator-create ai-sessions jq-complete \
     fzf-history-widget fzf-file-or-folder-to-editor \
     atuin-search atuin-search-viins atuin-search-vicmd \
     atuin-up-search atuin-up-search-viins atuin-up-search-vicmd \
-    git-branch git-history git-stage open-with navgator-create-new-project; do
+    git-branch git-history git-stage open-with; do
     (( ${+widgets[$_zk_widget]} )) || continue
     zle -A "$_zk_widget" "_zk_orig_$_zk_widget"
     zle -N "$_zk_widget" _zle_kitty_tui_widget
