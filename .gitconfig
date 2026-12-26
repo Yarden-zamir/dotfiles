@@ -28,6 +28,7 @@
 	writeCommitGraph = true
 [index]
 	version = 4
+# Keep this the only include, with a ~/ path: else T3 Code starts Git far more often (Yarden-zamir/t3code#993).
 [include]
 	path = ~/.config/git/maintenance.inc
 [credential "https://github.com"]
