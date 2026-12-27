@@ -13,12 +13,13 @@ Decide who needs what, what must stay true and what observation proves success. 
 
 ### Product rule
 
-- Preserve consent, access limits, privacy and recovery. Remove incidental work. Fix clear defects within scope. Add out of scope ones to open points.
+- Preserve consent, access limits, privacy and recovery. Reject ideas that weaken them. Remove incidental work. Add defects out of scope to open points.
 - If a fix needs a policy decision or exceeds scope, propose the intended experience, identify the owner and tradeoff, and track it under Open points.
 
 ## Choose and execute
 
-- Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Prototype both when close and cheap, experiment as much as required. Ask only about material ambiguity or missing authority. Never ask again for authority already granted.
+- Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Prototype both when close and cheap, experiment as much as required. Never ask again for authority already granted.
+- Own routine, low-risk defects within scope, also those that a review leaves open. Fix and test them, or record the limit and its reason in the task, issue or pull request. Then go on, and tell me what you decided. Ask only about a real product choice, material ambiguity or risk, or a missing permission. Ask once, and keep the other work moving.
 - When a step waits on me, tell me what to do, keep checking and continue by yourself. Repeat the step only if that is harmless. Use T3’s own waits for pull requests and agents.
 - Protect credentials. Never read process command lines or print full arguments. Use `ps -o pid,comm`. Isolate Git fixtures with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 
