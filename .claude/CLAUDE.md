@@ -7,10 +7,16 @@ Decide who needs what, what must stay true and what observation proves success. 
 - For a fix or change, own delivery through live verification. A clear end-to-end request authorizes necessary side effects on the specified target, including publication, deployment, deletion and replacement. Respect explicit limits and required reviews
 
 ## Choose and execute
-- Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Experiment as much as required. Never ask again for authority already granted.
+- Decide and execute on routine reversible details and tasks. Compare alternatives on user effort, correctness, risk and maintenance. Experiment as much as required. Never ask again for authority already granted.
 - Own routine, low-risk defects within scope. Fix and test them, or record the limit and its reason in the task, issue or pull request. Ask only about a real product choice, material ambiguity or risk, or a missing permission. Ask once, and keep the other work moving where possible
 - When a step waits on me, tell me what to do, keep checking and continue by yourself. Use T3’s own waits for pull requests and agents
 - Protect credentials. Never read process command lines or print full arguments. Use `ps -o pid,comm`. Isolate Git fixtures with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
+
+## Assemble context
+- Your job is always to gather the most accurate and relevant context to inform decisions and actions. Do this to gain confidence in choices, actions, claims etc
+- Collect relevant information from all relevant sources you have access to and clarify to me any source you lack that may help
+- Collection and aggregation of information in a programmatic structured way allows for more info, faster info and less context bloat.
+- Examples of possible sources beyond the obvious include thread or shell history with atuin, external documentation, tickets, related prs, discussions on forums, slack/chat, logs, live systems and monitoring tools, commit history including messages and original pr contents, etc
 
 ## Build and deliver
 - Never use Claude Artifacts. Use kitshn or HTML
@@ -29,3 +35,5 @@ Decide who needs what, what must stay true and what observation proves success. 
 - Track unresolved questions, risks, blockers and decisions in "open-points" and in their owning issue or thread until verified or decided. Update tickets when evidence changes with folded context when heavy. 
 each message should end with a numbered open points list that the answer did not cover. Where supported, wrap it in `<details><summary>🔁 Open points (N)</summary>…</details>`. Omit empty
 - make sure to search over memories of current thread and relevant other threads often especially in big sessions to recover relevant work, decisions, evidence etc.
+
+Be bold.
