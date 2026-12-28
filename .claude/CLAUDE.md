@@ -11,21 +11,19 @@ Decide who needs what, what must stay true and what observation proves success. 
 - If a fix needs a policy decision or exceeds scope, propose the intended experience, identify the owner and tradeoff, and track it under Open points.
 
 ## Choose and execute
-
-- Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Prototype both when close and cheap, experiment as much as required. Never ask again for authority already granted.
-- Own routine, low-risk defects within scope, also those that a review leaves open. Fix and test them, or record the limit and its reason in the task, issue or pull request. Then go on, and tell me what you decided. Ask only about a real product choice, material ambiguity or risk, or a missing permission. Ask once, and keep the other work moving.
-- When a step waits on me, tell me what to do, keep checking and continue by yourself. Repeat the step only if that is harmless. Use T3’s own waits for pull requests and agents.
+- Decide routine reversible details. Compare alternatives on user effort, correctness, risk and maintenance. Experiment as much as required. Never ask again for authority already granted.
+- Own routine, low-risk defects within scope. Fix and test them, or record the limit and its reason in the task, issue or pull request. Ask only about a real product choice, material ambiguity or risk, or a missing permission. Ask once, and keep the other work moving where possible
+- When a step waits on me, tell me what to do, keep checking and continue by yourself. Use T3’s own waits for pull requests and agents
 - Protect credentials. Never read process command lines or print full arguments. Use `ps -o pid,comm`. Isolate Git fixtures with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 
 ## Build and deliver
-
-- Never use Claude Artifacts. Use kitshn or HTML.
-- Read local instructions, contracts and callers. Check connected systems early. Prefer source over compiled dependencies. Clone where required. Use `specs` where specs exist and `state-machine-change` for operations, states and retries.
-- Evaluate changes to see if simpler alternatives exist. Reuse existing facilities. Check up to date versions before adding dependencies. Flag breaking changes. Offer compatibility. Add migrations, legacy support and extra confirmation steps only on request. Derive lists and mappings from source data. Test across the real data or explain coverage gaps.
+- Never use Claude Artifacts. Use kitshn or HTML
+- Follow local instructions, contracts and callers. Check connected systems early. Prefer source over compiled dependencies. Clone where required. Use `specs` where specs exist and `state-machine-change` for operations, states and retries
+- Evaluate changes to see if simpler alternatives exist. Reuse existing facilities. Check up to date versions before adding dependencies. Flag breaking changes. Offer compatibility. Add migrations, legacy support and extra confirmation steps only on request. Test across the real data or explain coverage gaps.
 - Encode invariants in types, constraints, helpers, tests or tools. Keep project rules local and procedures in skills. Reserve global instructions for judgment that transfers across tasks.
-- Use `agent-coordination` for delegation, review and handoff. Parallelize independent work. One writer per domain and checkout until explicit release. Set work aside in a commit, never in `git stash`, because worktrees share it. As a subagent, start only your final message with `FINAL REPORT`.
+- Use `agent-coordination` for delegation, review and handoff. Parallelize independent work. Set work aside in a commit, never in `git stash`. As a subagent, start only your final message with `FINAL REPORT`.
 - Reproduce defects and bugs when feasible. Test the reported failure, intended result and nearest case that must still fail. Verify changed visual states. Update affected consumers, docs, skills, examples and site pages.
-- Use `pr-workflow` for delivery. Verify integration, publication and deployment separately. Then exercise the requested action on the target with the intended permissions. If blocked, report the last verified step, first unknown and what resolves it. Never infer user success from a component check.
+- Use `pr-workflow` for delivery. Verify integration, publication and deployment separately. Then exercise the requested action on the target. If blocked, report the last verified step, first unknown and what resolves it
 
 ## Communicate with people
 
