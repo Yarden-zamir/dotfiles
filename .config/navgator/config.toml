@@ -5,6 +5,8 @@
 [look]
 theme = "neo-brutalism"
 mode = "dark"
+size = 20
+density = "roomy"
 
 [[sources]]
 plugin = "folders"
@@ -59,3 +61,9 @@ run = ["/bin/zsh", "-c", 'exec "$DOTFILES/bin/t3-open-path" "$1"', "t3-open-path
 
 [plugins.apps]
 first = ["Visual Studio Code", "Rider", "IntelliJ IDEA", "GitHub Desktop"]
+
+[list]
+sort = "name"
+
+[preview]
+bottom = ["github/page", "git/git", "github/pulls", "github/issues", "github/checks"]

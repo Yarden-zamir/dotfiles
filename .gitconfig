@@ -1,5 +1,5 @@
 [user]
-	name = Yarden Zamir
+	name = Yarden zamir
 	email = dev@yarden-zamir.com
 [filter "lfs"]
 	clean = git-lfs clean -- %f

@@ -1,6 +1,6 @@
 {
   "general": {
-    "launcherShortcut": "cmd+space",
+    "launcherShortcut": "left cmd",
     "showInMenuBar": true,
     "automaticallyCheckForUpdates": true,
     "popToRootSeconds": 5,
@@ -12,8 +12,8 @@
   "appearance": {
     "theme": "system",
     "animations": true,
-    "iconStyle": "system",
-    "interfaceSize": "standard",
+    "iconStyle": "colorful",
+    "interfaceSize": "larger",
     "compactMode": false,
     "widgets": {
       "cards": [],
@@ -42,48 +42,48 @@
     "keyRemaps": [
       {
         "from": "section",
-        "keyboards": "builtIn",
-        "to": "f17"
+        "to": "f17",
+        "keyboards": "builtIn"
       },
       {
         "from": "printScreen",
-        "keyboards": "builtIn",
-        "to": "f18"
+        "to": "f18",
+        "keyboards": "builtIn"
       },
       {
         "from": "rightOption",
-        "keyboards": "builtIn",
-        "to": "f19"
+        "to": "f19",
+        "keyboards": "builtIn"
       },
       {
         "from": "rightCommand",
-        "keyboards": "builtIn",
-        "to": "f20"
+        "to": "f20",
+        "keyboards": "builtIn"
       },
       {
         "from": "capsLock",
-        "keyboards": "builtIn",
-        "to": "grave"
+        "to": "grave",
+        "keyboards": "builtIn"
       },
       {
         "from": "globe",
-        "keyboards": "builtIn",
-        "to": "leftCommand"
+        "to": "leftCommand",
+        "keyboards": "builtIn"
       },
       {
         "from": "leftCommand",
-        "keyboards": "builtIn",
-        "to": "leftOption"
+        "to": "leftOption",
+        "keyboards": "builtIn"
       },
       {
         "from": "leftControl",
-        "keyboards": "builtIn",
-        "to": "leftCommand"
+        "to": "leftCommand",
+        "keyboards": "builtIn"
       },
       {
         "from": "leftOption",
-        "keyboards": "builtIn",
-        "to": "leftControl"
+        "to": "leftControl",
+        "keyboards": "builtIn"
       }
     ]
   },
@@ -91,6 +91,10 @@
     "numberStyle": "system"
   },
   "search": {
+    "actionShortcuts": {
+      "files.open": "shift+cmd+v",
+      "files.paste": "return"
+    },
     "showsSuggestions": true,
     "sensitivity": "medium"
   },
@@ -108,15 +112,26 @@
     ],
     "apps": {
       "com.dygmalab.bazecor": {
-        "alias": "keyboard",
         "shortcut": null,
+        "alias": "keyboard",
+        "showInLauncher": true
+      },
+      "com.yarden-zamir.navgator": {
+        "shortcut": "cmd+space",
+        "alias": null,
         "showInLauncher": true
       }
     }
   },
   "systemSettings": {
     "enabled": true,
-    "panes": {}
+    "panes": {
+      "com.apple.Time-Machine-Settings.extension": {
+        "shortcut": null,
+        "alias": null,
+        "showInLauncher": false
+      }
+    }
   },
   "systemActions": {
     "enabled": true,
@@ -125,39 +140,39 @@
   "commands": {
     "builtInEnabled": true,
     "builtIn": {
-      "about": {
-        "alias": null,
-        "shortcut": null,
-        "showInLauncher": false
-      },
-      "check-for-updates": {
-        "alias": null,
-        "shortcut": null,
-        "showInLauncher": false
-      },
       "define": {
-        "alias": null,
         "shortcut": null,
+        "alias": null,
         "showInLauncher": false
       },
       "export-settings": {
-        "alias": null,
         "shortcut": null,
-        "showInLauncher": false
-      },
-      "import-from-raycast": {
         "alias": null,
-        "shortcut": null,
         "showInLauncher": false
       },
       "import-settings": {
-        "alias": null,
         "shortcut": null,
+        "alias": null,
+        "showInLauncher": false
+      },
+      "import-from-raycast": {
+        "shortcut": null,
+        "alias": null,
+        "showInLauncher": false
+      },
+      "check-for-updates": {
+        "shortcut": null,
+        "alias": null,
+        "showInLauncher": false
+      },
+      "about": {
+        "shortcut": null,
+        "alias": null,
         "showInLauncher": false
       },
       "support": {
-        "alias": null,
         "shortcut": null,
+        "alias": null,
         "showInLauncher": false
       }
     },
@@ -200,8 +215,8 @@
     "defaultAction": "paste",
     "commands": {
       "search-snippets": {
-        "alias": null,
         "shortcut": "shift+cmd+b",
+        "alias": null,
         "showInLauncher": true
       }
     }
@@ -212,8 +227,8 @@
     "menuSearchDisabledApps": [],
     "commands": {
       "search-menu-items": {
-        "alias": null,
         "shortcut": "shift+cmd+/",
+        "alias": null,
         "showInLauncher": true
       }
     }
@@ -228,45 +243,45 @@
     "layoutsShowInLauncher": true,
     "roomsShowInLauncher": true,
     "shortcuts": {
-      "almost-maximize": null,
+      "left-half": "option+shift+s",
+      "right-half": "option+shift+g",
+      "top-half": null,
       "bottom-half": null,
+      "top-left-quarter": null,
+      "top-right-quarter": null,
       "bottom-left-quarter": null,
       "bottom-right-quarter": null,
-      "center": null,
-      "center-half": null,
-      "center-third": null,
-      "center-two-thirds": null,
-      "first-third": null,
       "first-three-fourths": null,
-      "first-two-thirds": null,
-      "last-third": null,
       "last-three-fourths": null,
+      "first-third": null,
+      "center-third": null,
+      "last-third": null,
+      "first-two-thirds": null,
       "last-two-thirds": null,
-      "left-half": "option+shift+s",
-      "make-larger": null,
-      "make-smaller": null,
       "maximize": "option+shift+d",
+      "almost-maximize": null,
+      "reasonable-size": "option+shift+f",
       "maximize-height": null,
       "maximize-width": null,
-      "move-down": null,
+      "center": null,
+      "center-half": null,
+      "center-two-thirds": null,
+      "make-larger": null,
+      "make-smaller": null,
+      "restore": null,
       "move-left": null,
       "move-right": null,
-      "move-to-bottom-edge": null,
+      "move-up": null,
+      "move-down": null,
       "move-to-left-edge": null,
       "move-to-right-edge": null,
       "move-to-top-edge": null,
-      "move-up": null,
+      "move-to-bottom-edge": null,
       "next-display": null,
-      "next-space": null,
       "previous-display": null,
-      "previous-space": null,
-      "reasonable-size": "option+shift+f",
-      "restore": null,
-      "right-half": "option+shift+g",
       "toggle-fullscreen": null,
-      "top-half": null,
-      "top-left-quarter": null,
-      "top-right-quarter": null
+      "previous-space": null,
+      "next-space": null
     },
     "aliases": {},
     "customSizes": [],
@@ -284,8 +299,8 @@
     ],
     "commands": {
       "clipboard-history": {
-        "alias": null,
         "shortcut": "shift+cmd+v",
+        "alias": null,
         "showInLauncher": true
       }
     }
@@ -296,8 +311,8 @@
     "gridColumns": 8,
     "commands": {
       "search-emoji": {
-        "alias": null,
         "shortcut": "ctrl+cmd+3",
+        "alias": null,
         "showInLauncher": true
       }
     }
