@@ -39,6 +39,8 @@ wrapper=
 for shell in "$brew_bash" "$(command -v zsh)"; do
     expect "$shell uses sccache" "$wrapper" \
         "$(env -u RUSTC_WRAPPER CLAUDECODE=1 BASH_ENV="$root/.bashrc" "$shell" -c 'echo "${RUSTC_WRAPPER-}"')"
+    expect "$shell gives new repositories no sample hooks" "" \
+        "$(env -u GIT_TEMPLATE_DIR CLAUDECODE=1 BASH_ENV="$root/.bashrc" "$shell" -c 'echo "${GIT_TEMPLATE_DIR-unset}"')"
     expect "$shell keeps a Rust wrapper" "mine" \
         "$(RUSTC_WRAPPER=mine CLAUDECODE=1 BASH_ENV="$root/.bashrc" "$shell" -c 'echo "$RUSTC_WRAPPER"')"
 done
