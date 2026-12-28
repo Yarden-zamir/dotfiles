@@ -1,0 +1,18 @@
+#!/bin/bash
+# Sign in to a service that cmcp offers: cmcp-login <server> [--no-browser]
+# `claude mcp login` cannot see a server that sync-agents hides from Claude. Show this one until the
+# sign-in ends, then hide it again.
+set -euo pipefail
+server=${1:?usage: cmcp-login <server> [--no-browser]}
+shift
+bin=$(dirname "$(realpath "$0")")
+settings="$HOME/.claude/settings.json"
+hide_again() {
+  "$bin/sync-agents" >/dev/null || echo "cmcp-login: run $bin/sync-agents to hide $server from Claude again" >&2
+}
+trap hide_again EXIT
+temp=$(mktemp "$settings.XXXXXX")  # mktemp makes it private
+jq --arg name "$server" '.deniedMcpServers |= map(select(.serverName != $name))' "$settings" > "$temp"
+mv "$temp" "$settings"
+env -u CLAUDE_CONFIG_DIR claude mcp login "$server" "$@"
+cmcp daemon refresh >/dev/null

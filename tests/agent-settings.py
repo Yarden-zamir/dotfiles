@@ -50,7 +50,7 @@ cmcp = home / ".config/claude-mcp-call/config.json"
 login = home / ".claude.json"
 extension = pi.parent / "extensions/dotfiles-mcp.ts"
 assert not work.exists() and not extension.exists()
-assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare"]
+assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare", "chrome"]
 assert len(json.loads(copilot.read_text())["disabledSkills"]) == 8
 assert json.loads(claude.read_text())["skillOverrides"]["morning"] == "off"
 assert len(json.loads(pi.read_text())["skills"]) == 10
@@ -121,7 +121,7 @@ assert json.loads(login.read_text()) == {"other": 1, "mcpServers": {
 }}
 assert json.loads(cmcp.read_text()) == {
     "aliases": {"m": "mail"}, "default_profile": "default", "show_hidden": True,
-    "servers": ["atuin", "cloudflare", "example", "mail"],
+    "servers": ["atuin", "cloudflare", "chrome", "example", "mail"],
     "read_only": {"servers": ["mail"], "allow": ["mail_search"]},
 }
 assert json.loads(claude.read_text())["model"] == "custom"
@@ -154,6 +154,22 @@ run()
 run("--check-settings")
 assert before == {p: p.read_bytes() for p in files}
 assert all(p.stat().st_mode & 0o077 == 0 for p in files if p != login)
+# The sign-in sees only its own server, also when it fails, and the server is hidden again afterwards.
+claude_stub = (tools / "claude").read_text()
+for code in (0, 1):
+    (tools / "claude").write_text(f"""#!/bin/sh
+[ "$*" = "mcp login cloudflare --no-browser" ] && [ -z "$CLAUDE_CONFIG_DIR" ] || exit 9
+cp "$HOME/.claude/settings.json" "$HOME/during.json"
+exit {code}
+""")
+    result = subprocess.run(["./bin/cmcp-login", "cloudflare", "--no-browser"], capture_output=True, text=True)
+    assert result.returncode == code, result.stderr
+    during, after = (json.loads(p.read_text())["deniedMcpServers"] for p in (home / "during.json", claude))
+    assert {"serverName": "cloudflare"} not in during and {"serverName": "atuin"} in during
+    assert {"serverName": "cloudflare"} in after and len(after) == len(during) + 1
+    assert claude.stat().st_mode & 0o077 == 0
+(tools / "claude").write_text(claude_stub)
+claude.write_bytes(before[claude])
 # An old cmcp refuses the config, so nothing may be hidden or written yet.
 cmcp_version("1.1.0")
 claude.write_text("{}")
@@ -206,4 +222,4 @@ for bad in ('{"cmcp":{"atuin":{}}}', '{"cmcp":{"mail":{"readOnly":"yes"}}}', '{"
     assert "cmcp server" in run(fails=True)
 policy.unlink()
 run()
-assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare"]
+assert json.loads(cmcp.read_text())["servers"] == ["atuin", "cloudflare", "chrome"]

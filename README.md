@@ -175,7 +175,7 @@ It needs `cmcp` 1.2.0. With an older one, the sync stops before it hides anythin
 For Codex, the sync turns off the apps of the ChatGPT account, such as GitHub and Gmail, except OpenAI's own
 sound and video tools (`CODEX_APPS`). The sync and `make check` fail, and name the file, when Codex, a Pi
 extension, Pi's `mcp.json` or T3's list for all agents has an MCP server. Remove it there and offer the
-service through `cmcp`.
+service through `cmcp`. To sign in to one, run `./bin/cmcp-login <server>`, because `claude mcp login` cannot see hidden servers.
 
 Every Claude profile gets `autoCompactWindow` set to 950,000 tokens, for all models. Claude Code
 compacts 33,000 tokens before that, at about 917,000. The sync removes sizes that

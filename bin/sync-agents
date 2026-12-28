@@ -251,7 +251,7 @@ CMCP_CONFIG = HOME / ".config" / "claude-mcp-call" / "config.json"
 
 
 def overlay_settings() -> tuple[dict, list[str], dict, bool]:
-    offered = {name: {} for name in CMCP_SERVERS}
+    offered = {name: {} for name in (*CMCP_SERVERS, "chrome")}  # chrome: only with `cmcp --chrome`
     disabled = ["cowork-plugin-management@synced"]
     servers = {}
     work = (HOME / ".claude-work").is_dir()
