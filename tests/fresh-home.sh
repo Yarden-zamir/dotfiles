@@ -10,6 +10,9 @@ if [ -z "${FRESH_HOME_PARENT-}" ]; then
 fi
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}"
+# With Homebrew's Python, uv puts /opt/homebrew/bin first in PATH, before the stand-ins in $HOME/tools.
+UV_PYTHON_INSTALL_DIR=$(uv python dir)
+export UV_PYTHON_INSTALL_DIR
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export HOME="$fixture"

@@ -6,7 +6,7 @@ license: MIT
 
 # cmcp
 
-Claude sees no MCP servers except T3 Code's own. A missing tool does not mean missing access: run `cmcp ls` before you say that a service is unavailable.
+No agent, including Codex and Pi, has MCP servers except T3 Code's own. A missing tool does not mean missing access: run `cmcp ls` before you say that a service is unavailable.
 Prefer a service's own CLI where one is installed, such as `gh` or `acli`.
 
 - **Discover:** `cmcp ls` lists the offered servers; `cmcp tools <srv> --params` prints compact signatures in one call; use `cmcp help <srv> <tool>` only for unfamiliar fields.

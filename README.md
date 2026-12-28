@@ -151,9 +151,7 @@ To check for drift, run
 An overlay can supply `agent-settings.json` beside its README. Use
 `claudeWork` to initialize a work profile, `claudeDisabledPlugins` for additional
 names, `cmcp` for the servers it adds to `cmcp`, and `mcp` for a map from server
-names to executable paths inside the overlay. Pi loads a generated extension.
-T3 registration uses its environment tool separately. Run
-`./bin/sync-agents --t3-mcp` to see the expected registrations.
+names to executable paths inside the overlay, which `cmcp` starts.
 Keep credentials in the machine's credential helper.
 
 The sync also sets two global defaults
@@ -163,7 +161,8 @@ Codex can add room for formatting and cap the window at the model maximum. The s
 settings, including profile overrides, unrelated plugins and compaction settings. Start a
 fresh session to pick up the defaults.
 
-Claude sees no MCP servers except the ones that T3 Code itself provides. The sync turns off
+No agent has MCP servers except the ones that T3 Code itself provides. Claude, Codex and Pi reach every
+other service through `cmcp`, with one set of logins and rules. For Claude, the sync turns off
 the claude.ai connectors, denies the servers in `~/.claude.json`, and writes
 `~/.config/claude-mcp-call/config.json`, so that [`cmcp`](https://github.com/Yarden-zamir/claude-mcp-call)
 still reaches them with the login of `~/.claude`. It also registers Atuin, Cloudflare and the overlays' `mcp`
@@ -172,6 +171,11 @@ servers there. `cmcp` offers only the listed servers: the ones in
 `{"cmcp": {"mail": {"readOnly": true, "readTools": ["mail_search"]}}}`. `readOnly` refuses every
 tool that changes something, and `readTools` names read tools that `cmcp` does not recognise as such.
 It needs `cmcp` 1.2.0. With an older one, the sync stops before it hides anything.
+
+For Codex, the sync turns off the apps of the ChatGPT account, such as GitHub and Gmail, except OpenAI's own
+sound and video tools (`CODEX_APPS`). The sync and `make check` fail, and name the file, when Codex, a Pi
+extension, Pi's `mcp.json` or T3's list for all agents has an MCP server. Remove it there and offer the
+service through `cmcp`.
 
 Every Claude profile gets `autoCompactWindow` set to 950,000 tokens, for all models. Claude Code
 compacts 33,000 tokens before that, at about 917,000. The sync removes sizes that
@@ -187,10 +191,9 @@ compacts 33,000 tokens before that, at about 917,000. The sync removes sizes tha
   its assets or the shared instructions, run `./bin/sync-agents` to refresh
   its private copy in `~/.local/share/antigravity-prompts/current`. Edit the
   sources. Sync refuses to overwrite local changes in the generated tree.
-- [`.pi/agent/mcp.json`](.pi/agent/mcp.json): Pi's MCP servers (no tokens).
-  `make sync` links the base prompt into `~/.pi/agent/AGENTS.md` and adds the
+- Pi: `make sync` links the base prompt into `~/.pi/agent/AGENTS.md` and adds the
   claude.ai synced skills to Pi's `skills` setting. Pi reads `~/.agents/skills`
-  itself. Each machine signs in once with `pi /login` and `pi mcp login <server>`.
+  itself. Each machine signs in once with `pi /login`.
 - [`bin/install-agent-clis`](bin/install-agent-clis): installs Codex and Pi from npm,
   because their Homebrew packages lag behind. `make check` fails if the Homebrew
   `codex` cask comes back.

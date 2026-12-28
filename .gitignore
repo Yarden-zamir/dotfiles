@@ -27,6 +27,5 @@
 *secret*
 !/bin/sync-secrets
 
-# Pi: only mcp.json is config; auth.json and mcp-auth.json hold machine-bound tokens.
-.pi/agent/*
-!.pi/agent/mcp.json
+# Pi keeps machine-bound tokens here. bin/sync-agents writes its settings.
+.pi/
