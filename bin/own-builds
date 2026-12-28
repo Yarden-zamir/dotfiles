@@ -1,0 +1,196 @@
+#!/bin/bash
+# Update this machine's own builds in ~/.local/opt when Homebrew offers a newer version.
+# Usage: own-builds [--force]     --force builds again without a newer version
+#
+# Why own builds: they load no Homebrew libraries, and git reads files without mmap, so the security tools of
+# a managed Mac scan far less. Only programs that already have a folder there are updated. To add one, write
+# build_<name> and test_<name> below: sync-agents reads the names from here and refuses a folder without a recipe. Homebrew names the
+# version and gives the checked source; node comes signed from nodejs.org. A build goes live only after its
+# tests. The one before it stays for running sessions. sync-agents reports a failed or missing update.
+# Runs daily from Library/LaunchAgents/com.yarden.own-builds.plist.
+set -euo pipefail
+
+opt="$HOME/.local/opt"
+state="$HOME/.local/state/own-builds"
+brew=/opt/homebrew
+self=$(cd "$(dirname "$0")" && pwd)/own-builds
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
+
+fail() { echo "own-builds: $*" >&2; exit 1; }
+
+folders() { # folders <name>: its builds, oldest first
+  find "$opt" -maxdepth 1 -type d -name "$1-*" | sort -V
+}
+
+current() { # current <name>: version of its newest build
+  folders "$1" | tail -1 | sed -E 's|.*/||; s|^[^0-9]*||; s|-.*||'
+}
+
+has() { # has <text> <command...>: grep can stop reading early, which pipefail reports as a failure
+  local output
+  output=$("${@:2}") && [[ $output == *"$1"* ]]
+}
+
+# No Homebrew and no user settings in a build.
+clean() { env -i HOME="$tmp" TMPDIR="$tmp" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$@"; }
+
+formula() { case $1 in rg) echo ripgrep ;; *) echo "$1" ;; esac; }
+
+unpack() { # unpack <formula>: Homebrew checks every checksum and applies its patches
+  "$brew/bin/brew" unpack --quiet --patch --destdir "$tmp/src" "$1" >&2
+  cd "$tmp/src/$1-"* || fail "no source for $1"
+}
+
+build_bash() {
+  unpack bash
+  clean ./configure --prefix="$final" --disable-nls CFLAGS="-O2 -DSSH_SOURCE_BASHRC"
+  clean make -j6
+  clean make install DESTDIR="$stage"
+}
+
+build_git() {
+  mkdir -p "$tmp/pcre/lib"
+  cp "$brew/opt/pcre2/lib/libpcre2-8.a" "$tmp/pcre/lib/" # only the static library, so nothing links to Homebrew
+  ln -s "$brew/opt/pcre2/include" "$tmp/pcre/include"
+  unpack git
+  local args=(prefix="$final" sysconfdir="$brew/etc" CFLAGS=-O2 NO_MMAP=1 NO_GETTEXT=1 NO_TCLTK=1 NO_RUST=1
+    NO_OPENSSL=1 APPLE_COMMON_CRYPTO=1 NO_FINK=1 NO_DARWIN_PORTS=1 USE_LIBPCRE2=1 LIBPCREDIR="$tmp/pcre"
+    INSTALL_SYMLINKS=1)
+  clean make -j6 "${args[@]}"
+  clean make install DESTDIR="$stage" "${args[@]}"
+  clean make -C contrib/credential/osxkeychain "${args[@]}"
+  clean make -C contrib/subtree "${args[@]}"
+  cp contrib/credential/osxkeychain/git-credential-osxkeychain contrib/subtree/git-subtree "$staged/libexec/git-core/"
+}
+
+build_jq() {
+  unpack jq
+  clean ./configure --prefix="$final" --disable-shared --enable-static --with-oniguruma=builtin --disable-docs
+  clean make -j6
+  clean make install DESTDIR="$stage"
+}
+
+build_rg() {
+  unpack ripgrep
+  clean PATH="$brew/bin:/usr/bin:/bin" PCRE2_SYS_STATIC=1 cargo build --release --locked --features pcre2
+  mkdir -p "$staged/bin"
+  cp target/release/rg "$staged/bin/"
+}
+
+build_node() {
+  local file="node-v$version-darwin-arm64.tar.xz" url="https://nodejs.org/dist/v$version"
+  cd "$tmp"
+  curl -fsS --retry 3 --max-time 600 -O "$url/$file" -O "$url/SHASUMS256.txt"
+  grep " $file\$" SHASUMS256.txt | shasum -a 256 -c - >&2
+  mkdir -p "$staged"
+  tar -xJf "$file" -C "$staged" --strip-components 1
+}
+
+test_bash() {
+  # shellcheck disable=SC2016 # the new bash expands these.
+  [ "$("$bin" -c 'declare -A a=([k]=v); mapfile -t l < <(printf "1\n2\n"); echo "${a[k]}${#l[@]}${BASH_VERSINFO[0]}"')" = "v2${version%%.*}" ]
+  [ "$(CLAUDECODE=1 BASH_ENV="$HOME/.bashrc" "$bin" -c 'type -t gh')" = function ]
+}
+
+test_git() {
+  local g=(env GIT_EXEC_PATH="$staged/libexec/git-core" GIT_TEMPLATE_DIR= "$bin" -c user.name=t -c user.email=t@example.invalid)
+  # Its own mmap, which reads instead of mapping. Without it the build has no point.
+  has ' _git_mmap' nm "$bin"
+  "${g[@]}" init -q "$tmp/r"
+  echo 'one 42' > "$tmp/r/f"
+  "${g[@]}" -C "$tmp/r" add f
+  "${g[@]}" -C "$tmp/r" commit -qm one
+  "${g[@]}" -C "$tmp/r" grep -qP 'one \d+(?= *$)'
+  "${g[@]}" clone -q "file://$tmp/r" "$tmp/c"
+  "${g[@]}" -C "$tmp/c" worktree add -q "$tmp/w"
+  "${g[@]}" -C "$tmp/c" repack -adq
+  "${g[@]}" -C "$tmp/c" fsck --strict >&2
+  "${g[@]}" -C "$(dirname "$self")" log -1 --format=%h >/dev/null
+  has HEAD "${g[@]}" ls-remote -q https://github.com/git/git HEAD
+  "${g[@]}" config --system credential.helper >/dev/null
+  [ -x "$staged/libexec/git-core/git-credential-osxkeychain" ]
+}
+
+test_jq() {
+  [ "$(echo '{"a":[1,"x9"]}' | "$bin" -r '.a[1] | sub("(?<n>[0-9])"; "-\(.n)")')" = x-9 ] # sub needs oniguruma
+}
+
+test_rg() {
+  echo 'one 42' > "$tmp/f"
+  [ "$("$bin" --no-config -oP '\d+(?= *$)' "$tmp/f")" = 42 ] # -P needs pcre2
+}
+
+test_node() {
+  codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "HX7739G8FX"' "$bin"
+  [ "$("$bin" -p 'process.version + typeof fetch')" = "v${version}function" ]
+  PATH="$staged/bin:$PATH" "$brew/bin/npm" --version >/dev/null
+}
+
+# One program, in its own process: `set -e` does not work inside `if`.
+if [ "${1-}" = --build ]; then
+  name=$2 version=$3
+  case $name in
+    git) final="$opt/git-nommap-$version" ;;
+    node) final="$opt/node-v$version-darwin-arm64" ;;
+    *) final="$opt/$name-$version" ;;
+  esac
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  stage="$tmp/stage" staged="$tmp/stage$final"
+  bin="$staged/bin/$name"
+  "build_$name"
+  cd "$tmp"
+  set -x # the log names the test that fails
+  has "$version" "$bin" --version || fail "$name: the new build is not $version"
+  others=("$staged"/libexec/git-core/git-remote-http*)
+  [ -e "${others[0]}" ] || others=()
+  if otool -L "$bin" ${others[@]+"${others[@]}"} | grep -F "$brew"; then fail "$name: the new build loads Homebrew libraries"; fi
+  "test_$name"
+  { set +x; } 2>/dev/null
+  # A second build of the same version takes the place of the first.
+  if [ -e "$final" ]; then mv "$final" "$tmp/replaced"; fi
+  mv "$staged" "$final"
+  # Programs that use Homebrew's path directly follow an own build that is linked there.
+  for link in "$brew"/bin/*; do
+    case $(readlink "$link") in
+      "$opt/$name-"*)
+        target="$final/bin/${link##*/}"
+        if [ -x "$target" ]; then ln -s "$target" "$link.new" && mv -f "$link.new" "$link"; fi ;;
+    esac
+  done
+  exit
+fi
+
+[ "$(uname -sm)" = "Darwin arm64" ] || exit 0
+[ -d "$opt" ] || exit 0
+mkdir -p "$state"
+exec 9> "$state/lock"
+/usr/bin/lockf -st 0 9 || { echo "own-builds: another update runs"; exit 0; }
+PATH="$brew/bin:$PATH"
+
+errors=""
+brew update --quiet || errors="brew update failed"$'\n'
+# shellcheck disable=SC2013 # the names are single words.
+for name in $(sed -nE 's/^build_([a-z0-9]+)\(\).*/\1/p' "$self"); do
+  have=$(current "$name")
+  [ -n "$have" ] || continue
+  want=$(brew info --json=v2 --formula "$(formula "$name")" | jq -r '.formulae[0].versions.stable') || want=""
+  if [ -z "$want" ]; then errors="$errors$name: no version from Homebrew"$'\n'; continue; fi
+  newest=$(printf '%s\n%s\n' "$have" "$want" | sort -V | tail -1)
+  if [ "${1-}" != --force ] && [ "$newest" = "$have" ]; then echo "$name $have is current"; continue; fi
+  echo "$name $have -> $want"
+  if nice "$self" --build "$name" "$want" > "$state/$name.log" 2>&1; then
+    echo "$name $want is live"
+    folders "$name" | sed -e '$d' | sed -e '$d' | while read -r old; do echo "remove $old"; rm -rf "$old"; done
+  else
+    errors="$errors$name: $want does not build or fails its tests, $have stays. See $state/$name.log"$'\n'
+  fi
+done
+if [ -n "$errors" ]; then printf '%s' "$errors" > "$state/failed"; else rm -f "$state/failed"; touch "$state/ok"; fi
+"$(dirname "$self")/sync-agents" > "$state/sync.log" 2>&1 || true # reports its own problems
+
+if [ -n "$errors" ]; then
+  printf '%s' "$errors" >&2
+  osascript -e 'display notification "Details: make check in dotfiles" with title "Own builds: an update failed"' >/dev/null 2>&1 || true
+  exit 1
+fi

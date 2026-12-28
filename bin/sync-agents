@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import tomlkit
 
@@ -49,8 +50,8 @@ BREW_BASH = pathlib.Path("/opt/homebrew/bin/bash")
 # Own builds that this machine prefers to Homebrew's, as ~/.local/opt/<name>-<version>/bin/<name>. Linked into
 # bin/shims, which is first in PATH, so that `brew upgrade` cannot replace them.
 OWN_BUILDS = HOME / ".local" / "opt"
-OWN_BUILD_NAMES = ("bash", "git", "node")
-BREW_CELLAR = pathlib.Path("/opt/homebrew/Cellar")
+OWN_BUILD_NAMES = tuple(re.findall(r"^build_([a-z0-9]+)\(\)", (DOTFILES / "bin/own-builds").read_text(), re.M))
+OWN_BUILDS_STATE = HOME / ".local" / "state" / "own-builds"
 SHIMS = DOTFILES / "bin" / "shims"
 
 SKILL_TARGET_DIRS = [
@@ -398,15 +399,20 @@ def sync_own_builds(check: bool) -> None:
 
 
 def refuse_old_builds() -> None:
-    """An own build gets no updates by itself. Say so when Homebrew has a newer one, which can be a security fix."""
-    old = []
-    for name in OWN_BUILD_NAMES:
-        build = own_build(name)
-        brewed = max((version_of(path.name) for path in (BREW_CELLAR / name).glob("*")), default=())
-        if build and version_of(build.parents[1].name) < brewed:
-            old.append(f"  {build.parents[1]}: Homebrew has {'.'.join(map(str, brewed))}")
-    if old:
-        raise RuntimeError("\n".join(["Own builds are older than Homebrew's. Build the new version, or remove the folder:", *old]))
+    """bin/own-builds updates the own builds daily. Say so when that failed or stopped: they miss security fixes."""
+    folders = [path for path in OWN_BUILDS.glob("*") if path.is_dir()]
+    if not folders:
+        return
+    unknown = [path.name for path in folders if path.name.split("-")[0] not in OWN_BUILD_NAMES]
+    if unknown:
+        raise RuntimeError(f"No updates for {', '.join(sorted(unknown))} in {OWN_BUILDS}. Add a recipe to bin/own-builds "
+                           "or move the folder away")
+    failed, ok = OWN_BUILDS_STATE / "failed", OWN_BUILDS_STATE / "ok"
+    if failed.is_file():
+        raise RuntimeError(f"An update of the own builds failed:\n{failed.read_text()}")
+    if not ok.is_file() or time.time() - ok.stat().st_mtime > 7 * 86_400:
+        raise RuntimeError(f"No update check of {OWN_BUILDS} for a week. Run ./bin/own-builds, and check that "
+                           "the LaunchAgent com.yarden.own-builds is loaded")
 
 
 def sync_settings(check=False):

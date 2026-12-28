@@ -181,16 +181,24 @@ for folder in ("bash-5.3.9", "bash-5.3.20"):
 (opt / "bash-9.0").mkdir()
 newest = opt / "bash-5.3.20/bin/bash"
 shim = repo / "bin/shims/bash"
+state = home / ".local/state/own-builds"
+state.mkdir(parents=True)
 run("--check-settings", fails=True)
+assert "No update check" in run(fails=True)
+(state / "ok").touch()
 run()
 assert json.loads(claude.read_text())["env"]["CLAUDE_CODE_SHELL"] == str(newest)
 assert shim.readlink() == newest and not (shim.parent / "git").is_symlink()
 run("--check-settings")
-if any(Path("/opt/homebrew/Cellar/bash").glob("5.*")):
-    (opt / "bash-5.3.20").rename(opt / "bash-4.0")
-    (opt / "bash-5.3.9").rename(opt / "unused")
-    for args in ((), ("--check-settings",)):
-        assert "older than Homebrew's" in run(*args, fails=True)
+# Its updates must run: a failed one, or none for a week, is an error that does not stop the rest of the sync.
+state.joinpath("failed").write_text("bash: 5.4 does not build")
+assert "bash: 5.4 does not build" in run(fails=True) and "bash: 5.4" in run("--check-settings", fails=True)
+state.joinpath("failed").unlink()
+os.utime(state / "ok", (0, 0))
+assert "No update check" in run("--check-settings", fails=True)
+(state / "ok").touch()
+(opt / "mystery-1.0").mkdir()
+assert "No updates for mystery-1.0" in run("--check-settings", fails=True)
 shutil.rmtree(opt)
 run("--check-settings", fails=True)
 run()

@@ -97,10 +97,12 @@ Register Git maintenance with `git maintenance register --config-file ~/.config/
 New repositories get no sample hooks (`init.templateDir` in [`.gitconfig`](.gitconfig)), because security
 tools scan each of them many times. `git init --template=<folder>` still works.
 
-A machine can prefer its own build of `bash`, `git` or `node` to Homebrew's: put it in
+A machine can prefer its own build of `bash`, `git`, `jq`, `node` or `rg` to Homebrew's: put it in
 `~/.local/opt/<name>-<version>/bin/<name>` and run `./bin/sync-agents`. That links the newest one in
-`bin/shims`, first in `PATH`, and makes that Bash the shell of Claude Code. Homebrew does not update these
-builds, so the sync and `make check` fail when Homebrew has a newer version. Remove the folder to go back.
+`bin/shims`, first in `PATH`, and makes that Bash the shell of Claude Code. Remove the folder to go back.
+[`bin/own-builds`](bin/own-builds) updates them daily (LaunchAgent `com.yarden.own-builds`): when Homebrew has a
+newer version, it builds that from Homebrew's checked source, tests it and only then switches. The sync and
+`make check` fail when an update failed, when none ran for a week, or when a folder there has no recipe.
 
 Where `sccache` is installed, zsh and the agents' Bash use it for Rust, so checkouts share compiled crates.
 Set `RUSTC_WRAPPER=` before a command to build without it.

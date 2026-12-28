@@ -8,9 +8,9 @@
 /.ruff_cache/
 
 # Links to this machine's own builds, from bin/sync-agents
-/bin/shims/bash
-/bin/shims/git
-/bin/shims/node
+/bin/shims/*
+!/bin/shims/pip*
+!/bin/shims/python*
 
 # Agent tool state — ignore everything, track only the curated config.
 # Allowlist (not blocklist) so new runtime dirs can never leak in on their own.

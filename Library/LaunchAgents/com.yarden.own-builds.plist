@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.yarden.own-builds</string>
+
+  <!-- zsh -c loads ~/.zshenv, which sets $DOTFILES. Does nothing on a machine without ~/.local/opt. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-c</string>
+    <string>exec "$DOTFILES/bin/own-builds"</string>
+  </array>
+
+  <!-- Daily. A run missed in sleep starts when the Mac wakes. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>13</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>StandardOutPath</key>
+  <string>/Users/kcw/Library/Logs/own-builds.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/kcw/Library/Logs/own-builds.log</string>
+</dict>
+</plist>
