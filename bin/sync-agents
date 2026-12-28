@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,12 @@ CODEX_LIMITS = {"model_context_window": 500_000, "tool_output_token_limit": 5_00
 CLAUDE_COMPACT_WINDOW = 950_000
 # Claude Code's Bash tool needs Bash 5 for tools such as sde.sh; macOS ships 3.2.
 BREW_BASH = pathlib.Path("/opt/homebrew/bin/bash")
+# Own builds that this machine prefers to Homebrew's, as ~/.local/opt/<name>-<version>/bin/<name>. Linked into
+# bin/shims, which is first in PATH, so that `brew upgrade` cannot replace them.
+OWN_BUILDS = HOME / ".local" / "opt"
+OWN_BUILD_NAMES = ("bash", "git", "node")
+BREW_CELLAR = pathlib.Path("/opt/homebrew/Cellar")
+SHIMS = DOTFILES / "bin" / "shims"
 
 SKILL_TARGET_DIRS = [
     HOME / ".agents" / "skills",
@@ -365,6 +372,43 @@ def sync_cmcp(offered, check):
         update_file(CMCP_CONFIG, original, (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode(), check)
 
 
+def version_of(text: str) -> tuple[int, ...]:
+    """The version in a folder name such as git-nommap-2.56.1, node-v26.15.1-darwin-arm64 or 26.15.1_2."""
+    match = re.search(r"\d+(?:\.\d+)+", text)
+    return tuple(int(part) for part in match[0].split(".")) if match else ()
+
+
+def own_build(name: str) -> pathlib.Path | None:
+    """The newest own build of a program."""
+    found = [path for path in OWN_BUILDS.glob(f"{name}-*/bin/{name}") if os.access(path, os.X_OK)]
+    return max(found, key=lambda path: version_of(path.parents[1].name), default=None)
+
+
+def sync_own_builds(check: bool) -> None:
+    for name in OWN_BUILD_NAMES:
+        link, build = SHIMS / name, own_build(name)
+        if link.is_symlink() and link.readlink() == build or not link.is_symlink() and build is None:
+            continue
+        if check:
+            raise RuntimeError(f"{link} does not match {OWN_BUILDS}. Run ./bin/sync-agents")
+        link.unlink(missing_ok=True)
+        if build:
+            link.symlink_to(build)
+        print(f"{'linked' if build else 'removed'} {link}")
+
+
+def refuse_old_builds() -> None:
+    """An own build gets no updates by itself. Say so when Homebrew has a newer one, which can be a security fix."""
+    old = []
+    for name in OWN_BUILD_NAMES:
+        build = own_build(name)
+        brewed = max((version_of(path.name) for path in (BREW_CELLAR / name).glob("*")), default=())
+        if build and version_of(build.parents[1].name) < brewed:
+            old.append(f"  {build.parents[1]}: Homebrew has {'.'.join(map(str, brewed))}")
+    if old:
+        raise RuntimeError("\n".join(["Own builds are older than Homebrew's. Build the new version, or remove the folder:", *old]))
+
+
 def sync_settings(check=False):
     offered, disabled, servers, work = overlay_settings()
     require_cmcp()
@@ -402,19 +446,21 @@ def sync_settings(check=False):
                 del models[model]
         if profile in (".claude", ".claude-work"):
             settings["disableClaudeAiConnectors"] = True
-            # The switch above covers every connector, so single names are not needed.
+            # The switch above covers every connector, so single names are not needed. Ours go last in a
+            # fixed order, so that the profiles stay equal after cmcp-login.
+            ours = [{"serverName": name} for name in hidden]
             settings["deniedMcpServers"] = [
                 entry for entry in settings.get("deniedMcpServers", [])
-                if not entry.get("serverName", "").startswith("claude.ai ")
-            ]
-            extend_unique(settings, "deniedMcpServers", ({"serverName": name} for name in hidden))
+                if entry not in ours and not entry.get("serverName", "").startswith("claude.ai ")
+            ] + ours
             for plugin in disabled:
                 settings.setdefault("enabledPlugins", {})[plugin] = False
             for name in SYNCED_EXCLUSIONS:
                 for prefix in ("", "anthropic-skills:"):
                     settings.setdefault("skillOverrides", {})[prefix + name] = "off"
-            if BREW_BASH.is_file():
-                settings.setdefault("env", {})["CLAUDE_CODE_SHELL"] = str(BREW_BASH)
+            shell = own_build("bash") or BREW_BASH
+            if shell.is_file():
+                settings.setdefault("env", {})["CLAUDE_CODE_SHELL"] = str(shell)
         if original is None or settings != json.loads(original):
             update_file(path, original, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode(), check)
 
@@ -523,17 +569,22 @@ def main() -> int:
         return 0
     if sys.argv[1:] == ["--check-settings"]:
         sync_settings(check=True)
+        sync_own_builds(check=True)
         refuse_own_servers()
+        refuse_old_builds()
         return 0
     if sys.argv[1:]:
         raise SystemExit("usage: sync-agents [--check-antigravity | --check-settings]")
     count = sync_skills()
     register_servers(overlay_settings()[2])
     sync_settings()
+    sync_own_builds(check=False)
     sync_global_prompts()
     sync_aisdlc_copilot()
     print(f"synced {count} shared base skills, global prompts, and AI-SDLC Copilot wiring")
-    refuse_own_servers()  # last, so that one unwanted server does not stop the rest
+    # Last, so that these do not stop the rest.
+    refuse_own_servers()
+    refuse_old_builds()
     return 0
 
 

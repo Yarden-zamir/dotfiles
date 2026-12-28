@@ -32,11 +32,25 @@ expect "Claude Code gh drops GITHUB_TOKEN" "unset" \
 expect "Claude Code sde loads on first call" "function" \
     "$(run $brew_bash 'sde --help >/dev/null 2>&1; type -t _sde_bin' CLAUDECODE=1)"
 
+# Rust builds share a cache where sccache is installed. A wrapper that is already set stays.
+wrapper=
+[ ! -x /opt/homebrew/bin/sccache ] || wrapper=/opt/homebrew/bin/sccache
+# shellcheck disable=SC2016 # the tested shells expand the variable.
+for shell in "$brew_bash" "$(command -v zsh)"; do
+    expect "$shell uses sccache" "$wrapper" \
+        "$(env -u RUSTC_WRAPPER CLAUDECODE=1 BASH_ENV="$root/.bashrc" "$shell" -c 'echo "${RUSTC_WRAPPER-}"')"
+    expect "$shell keeps a Rust wrapper" "mine" \
+        "$(RUSTC_WRAPPER=mine CLAUDECODE=1 BASH_ENV="$root/.bashrc" "$shell" -c 'echo "$RUSTC_WRAPPER"')"
+done
+
 # Copilot CLI runs macOS /bin/bash 3.2: no errors, gh only, sde stays the binary.
 expect "copilot bash 3.2 loads cleanly" "function file" \
     "$(run /bin/bash 'echo $(type -t gh) $(type -t sde)' COPILOT_CLI=1)"
 
-expect "Claude Code uses bash" "$brew_bash" "$(jq -r '.env.CLAUDE_CODE_SHELL' ~/.claude/settings.json)"
+# An own build in ~/.local/opt wins, see bin/sync-agents.
+claude_bash=$brew_bash
+[ ! -L "$root/bin/shims/bash" ] || claude_bash=$(readlink "$root/bin/shims/bash")
+expect "Claude Code uses bash" "$claude_bash" "$(jq -r '.env.CLAUDE_CODE_SHELL' ~/.claude/settings.json)"
 copilot config --list 2>/dev/null | grep -q '^bashEnv=true$' || fail "Copilot CLI bashEnv is not true"
 
 echo "agent-shell: all passed"

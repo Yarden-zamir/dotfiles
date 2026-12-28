@@ -7,6 +7,11 @@
 *.sqlite-wal
 /.ruff_cache/
 
+# Links to this machine's own builds, from bin/sync-agents
+/bin/shims/bash
+/bin/shims/git
+/bin/shims/node
+
 # Agent tool state — ignore everything, track only the curated config.
 # Allowlist (not blocklist) so new runtime dirs can never leak in on their own.
 # This is git's job: keep machine state out of history. Stow's separate job

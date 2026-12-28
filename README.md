@@ -94,6 +94,17 @@ Use `make stow-adopt-dry-run` and `make stow-adopt` only to import reviewed home
 Register Git maintenance with `git maintenance register --config-file ~/.config/git/maintenance.inc`.
 `make stow` creates that file empty if it is missing. Keep it local.
 
+New repositories get no sample hooks (`init.templateDir` in [`.gitconfig`](.gitconfig)), because security
+tools scan each of them many times. `git init --template=<folder>` still works.
+
+A machine can prefer its own build of `bash`, `git` or `node` to Homebrew's: put it in
+`~/.local/opt/<name>-<version>/bin/<name>` and run `./bin/sync-agents`. That links the newest one in
+`bin/shims`, first in `PATH`, and makes that Bash the shell of Claude Code. Homebrew does not update these
+builds, so the sync and `make check` fail when Homebrew has a newer version. Remove the folder to go back.
+
+Where `sccache` is installed, zsh and the agents' Bash use it for Rust, so checkouts share compiled crates.
+Set `RUSTC_WRAPPER=` before a command to build without it.
+
 [`.stow-local-ignore`](.stow-local-ignore) keeps repo-internal paths out of
 `$HOME`, and [`.gitignore`](.gitignore) keeps runtime state (agent caches and
 tokens) out of git. Private overlays are sibling containers of this one

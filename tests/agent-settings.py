@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -167,8 +168,33 @@ exit {code}
     during, after = (json.loads(p.read_text())["deniedMcpServers"] for p in (home / "during.json", claude))
     assert {"serverName": "cloudflare"} not in during and {"serverName": "atuin"} in during
     assert {"serverName": "cloudflare"} in after and len(after) == len(during) + 1
+    assert after == json.loads(before[claude])["deniedMcpServers"]
     assert claude.stat().st_mode & 0o077 == 0
 (tools / "claude").write_text(claude_stub)
+claude.write_bytes(before[claude])
+# An own build wins over Homebrew's: the newest one, for Claude's shell and in PATH. A folder without the program does not count.
+opt = home / ".local/opt"
+for folder in ("bash-5.3.9", "bash-5.3.20"):
+    (opt / folder / "bin").mkdir(parents=True)
+    (opt / folder / "bin/bash").write_text("#!/bin/sh\n")
+    (opt / folder / "bin/bash").chmod(0o700)
+(opt / "bash-9.0").mkdir()
+newest = opt / "bash-5.3.20/bin/bash"
+shim = repo / "bin/shims/bash"
+run("--check-settings", fails=True)
+run()
+assert json.loads(claude.read_text())["env"]["CLAUDE_CODE_SHELL"] == str(newest)
+assert shim.readlink() == newest and not (shim.parent / "git").is_symlink()
+run("--check-settings")
+if any(Path("/opt/homebrew/Cellar/bash").glob("5.*")):
+    (opt / "bash-5.3.20").rename(opt / "bash-4.0")
+    (opt / "bash-5.3.9").rename(opt / "unused")
+    for args in ((), ("--check-settings",)):
+        assert "older than Homebrew's" in run(*args, fails=True)
+shutil.rmtree(opt)
+run("--check-settings", fails=True)
+run()
+assert not shim.is_symlink()
 claude.write_bytes(before[claude])
 # An old cmcp refuses the config, so nothing may be hidden or written yet.
 cmcp_version("1.1.0")
