@@ -33,10 +33,10 @@ while [ "${attempt}" -le "${RETRY_COUNT}" ]; do
   sudo_n /bin/rm -rf "${USER_POLICY_FILE}"
   /usr/bin/killall cfprefsd 2>/dev/null || true
 
-  if [ ! -e "${SYSTEM_POLICY_FILE}" ] && [ ! -e "${USER_POLICY_FILE}" ]; then
-    log 'managed preference files are absent'
-    break
-  fi
+  # if [ ! -e "${SYSTEM_POLICY_FILE}" ] && [ ! -e "${USER_POLICY_FILE}" ]; then
+  #   log 'managed preference files are absent'
+  #   break
+  # fi
 
   if [ "${attempt}" -lt "${RETRY_COUNT}" ]; then
     log "managed preference files still exist; retrying in ${RETRY_DELAY}s"
