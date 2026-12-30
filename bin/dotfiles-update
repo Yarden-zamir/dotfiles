@@ -11,6 +11,8 @@ set -uo pipefail
 main() {
   local public state repo name branch head new broken="" key failed=0
   public=$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd -P)
+  if [ "${1-}" = --apply ]; then apply "$public"; return; fi
+  use() { "$public/bin/dotfiles-update" --apply; } # the rules of the version that is there now
   state="$HOME/.local/state/dotfiles-update"
   export GIT_TERMINAL_PROMPT=0
   export PATH="$HOME/.local/bin:$PATH"
@@ -64,11 +66,11 @@ main() {
 
   # Only a machine that was fine before can tell that the update broke it.
   local fine=1 i
-  apply "$public" > "$state/before.log" 2>&1 || fine=0
+  use > "$state/before.log" 2>&1 || fine=0
   for i in "${!repos[@]}"; do
     git -C "${repos[$i]}" merge -q --ff-only "${news[$i]}" 2>"$state/after.log" || { broken="git could not update ${repos[$i]}"; break; }
   done
-  if [ -z "$broken" ] && ! apply "$public" > "$state/after.log" 2>&1; then broken="the check failed"; fi
+  if [ -z "$broken" ] && ! use > "$state/after.log" 2>&1; then broken="the check failed"; fi
   if [ -z "$broken" ]; then
     for i in "${!repos[@]}"; do
       echo "$(basename "$(dirname "${repos[$i]}")"): updated ${olds[$i]:0:7} -> ${news[$i]:0:7}"
@@ -84,7 +86,7 @@ main() {
   # --keep refuses to overwrite an edit that somebody made in the meantime.
   for i in "${!repos[@]}"; do git -C "${repos[$i]}" reset -q --keep "${olds[$i]}" || echo "could not go back in ${repos[$i]}"; done
   { echo "$key"; echo "$broken"; tail -5 "$state/after.log"; } > "$state/broken"
-  if apply "$public" > "$state/before.log" 2>&1; then echo "went back to the version before:"; else echo "went back, but the check still fails:"; fi
+  if use > "$state/before.log" 2>&1; then echo "went back to the version before:"; else echo "went back, but the check still fails:"; fi
   tail -n +2 "$state/broken"
   return 1
 }
