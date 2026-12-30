@@ -68,8 +68,11 @@ function primaryCheckout(dir) {
     } catch {
       continue; // Detached, or origin has no known default branch.
     }
-    const found = checkouts.get(branch.replace(prefix, "refs/heads/"));
-    if (found && existsSync(found)) return found;
+    const name = branch.replace(prefix, "");
+    // A folder with the name of the branch counts too: its HEAD can be detached.
+    for (const found of [checkouts.get(`refs/heads/${name}`), join(dir, name)]) {
+      if (found && existsSync(found)) return found;
+    }
   }
   return null;
 }

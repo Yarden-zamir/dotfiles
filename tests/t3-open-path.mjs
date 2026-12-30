@@ -53,6 +53,9 @@ try {
 
   git("--git-dir", bare, "symbolic-ref", "HEAD", "refs/heads/fix");
   assert.deepEqual(await open(develop), [develop, undefined, undefined], "origin wins");
+  git("-C", develop, "checkout", "-q", "--detach");
+  assert.deepEqual(await open(develop), [develop, undefined, undefined], "a detached primary checkout");
+  git("-C", develop, "checkout", "-q", "develop");
   git("--git-dir", bare, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
   assert.deepEqual(await open(develop), [fix, develop, "develop"], "HEAD without a default of origin");
   console.log("t3-open-path: ok");
