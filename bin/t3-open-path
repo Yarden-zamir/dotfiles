@@ -50,8 +50,8 @@ function container(path) {
 }
 
 // A container is one T3 project, rooted at its primary checkout: the worktree
-// that holds the HEAD branch of .bare, else the one that holds the default
-// branch of origin. HEAD can name a branch that has no worktree. Without
+// that holds the default branch of origin, else the one that holds the HEAD
+// branch of .bare, which can be any branch that was cloned or parked. Without
 // either, null.
 function primaryCheckout(dir) {
   const bare = join(dir, ".bare");
@@ -61,7 +61,7 @@ function primaryCheckout(dir) {
     if (line.startsWith("worktree ")) worktree = line.slice("worktree ".length);
     else if (line.startsWith("branch ")) checkouts.set(line.slice("branch ".length), worktree);
   }
-  for (const [ref, prefix] of [["HEAD", "refs/heads/"], ["refs/remotes/origin/HEAD", "refs/remotes/origin/"]]) {
+  for (const [ref, prefix] of [["refs/remotes/origin/HEAD", "refs/remotes/origin/"], ["HEAD", "refs/heads/"]]) {
     let branch;
     try {
       branch = git(["--git-dir", bare, "symbolic-ref", "--quiet", ref]);
