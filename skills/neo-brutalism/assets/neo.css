@@ -155,21 +155,13 @@ li:nth-child(3n) .sticker { --tilt: -1.5deg; }
 
 .btn[aria-pressed="true"] { background: var(--toggle-on); color: #000000; }
 
-.field, .select {
+.field {
   font: inherit; color: var(--ink); background-color: var(--surface); padding: 4px 10px;
   border: var(--bw) solid var(--border); border-radius: var(--radius); min-height: 2rem;
 }
 .field::placeholder { color: var(--muted); opacity: 1; }
-.field:focus-visible, .select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .field[aria-invalid="true"] { border-color: var(--error); background: var(--error-surface); }
-
-.select {
-  appearance: none; padding-right: 2em; cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
-    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
-  background-size: 5px 5px; background-repeat: no-repeat;
-}
 
 .menu {
   min-width: 12rem; padding: 4px; display: grid; gap: 2px; z-index: 40;

@@ -22,7 +22,7 @@ Use [neo.css](assets/neo.css) as the source for tokens and component styles. Cop
 - Use purple for the primary action and `--focus` for keyboard focus. Pair each fill with its foreground token.
 - Select in yellow in light mode and purple in dark mode. Give selected rows an 8px left edge and remove their shadow.
 - Give status stickers black type on green for success, yellow for pending and pink for other states. Vary adjacent tilts within ±4°. Show progress in text or a sticker. Stamp completed items with a tilted, outlined check in `--stamp`.
-- Use segments for short lists and menus for longer ones. Match the semantics to the interaction. Use `aria-pressed` for toggle buttons and `aria-selected` for roles that support selection. Offer presets for dates and colors.
+- Use segments for short lists and menus for longer ones. Never ship a native `<select>`: build the picker from `.menu`, with keyboard support, and with search for a long list. Match the semantics to the interaction. Use `aria-pressed` for toggle buttons and `aria-selected` for roles that support selection. Offer presets for dates and colors.
 - Use cards for menus, dialogs and panels. Dim the background of a dialog with a flat scrim. Give panels a header, expand action and close button.
 
 ## Wire the controls
