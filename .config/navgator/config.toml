@@ -2,6 +2,35 @@
 # (cmd+,) write here too. Folders with repos are found by themselves, at any
 # depth, so there is no list of owners.
 
+[app]
+# One key, pressed and let go alone.
+hotkey = "left-cmd"
+input = "com.apple.keylayout.ABC"
+
+# These work in every app.
+[shortcuts]
+"cmd+space" = ""
+"cmd+shift+v" = "in:clipboard"
+"cmd+shift+b" = "in:snippets"
+"ctrl+cmd+3" = "in:emoji"
+"ctrl+shift+f" = "in:finder"
+"ctrl+shift+n" = "in:notes"
+"ctrl+shift+p" = "view:needs-me"
+"alt+shift+s" = { run = "windows:run", on = "windows:left-half" }
+"alt+shift+g" = { run = "windows:run", on = "windows:right-half" }
+"alt+shift+d" = { run = "windows:run", on = "windows:maximize" }
+"alt+shift+f" = { run = "windows:run", on = "windows:reasonable" }
+f1 = { run = "dock:go", on = "dock:1" }
+f2 = { run = "dock:go", on = "dock:2" }
+f3 = { run = "dock:go", on = "dock:3" }
+f4 = { run = "dock:go", on = "dock:4" }
+f5 = { run = "dock:go", on = "dock:5" }
+f6 = { run = "dock:go", on = "dock:6" }
+f7 = { run = "dock:go", on = "dock:7" }
+f8 = { run = "dock:go", on = "dock:8" }
+f9 = { run = "dock:go", on = "dock:9" }
+f10 = { run = "dock:go", on = "dock:10" }
+
 [look]
 theme = "neo-brutalism"
 mode = "dark"
@@ -40,6 +69,57 @@ depth = 0
 [[sources]]
 plugin = "github"
 
+[[sources]]
+plugin = "launcher"
+
+[[sources]]
+plugin = "clipboard"
+
+[[sources]]
+plugin = "finder"
+
+[[sources]]
+plugin = "notes"
+
+[[sources]]
+plugin = "snippets"
+
+[[sources]]
+plugin = "dev"
+
+[[sources]]
+plugin = "atuin"
+
+[[sources]]
+plugin = "system"
+
+[[sources]]
+plugin = "commands"
+
+[[sources]]
+plugin = "emoji"
+
+[[sources]]
+plugin = "calculator"
+
+[[sources]]
+plugin = "generator"
+
+[[sources]]
+plugin = "shortcuts"
+
+[[sources]]
+plugin = "dock"
+
+[[sources]]
+plugin = "windows"
+
+[[sources]]
+plugin = "menus"
+
+[[sources]]
+plugin = "keyboard"
+
 [[rules]]
 when = "is:archived"
 hide = true
@@ -52,18 +132,87 @@ hide = true
 when = "in:places"
 boost = -50
 
+[[rules]]
+when = "kind:app|command|result|random"
+boost = 1
+
+[[views]]
+name = "Needs me"
+show = ["kind:pull is:mine checks:fail", "kind:pull is:mine review:changes"]
+
 [[actions]]
 id = "open-t3"
 label = "Open in T3 Code"
 icon = "app:T3 Code (Nightly)"
-when = "is:local"
+when = "is:local kind:repo|worktree|folder"
 run = ["/bin/zsh", "-c", 'exec "$DOTFILES/bin/t3-open-path" "$1"', "t3-open-path", "{path}"]
 
 [plugins.apps]
 first = ["Visual Studio Code", "Rider", "IntelliJ IDEA", "GitHub Desktop"]
 
+# Enter pastes a file into the app behind the panel.
+[plugins.finder]
+enter = "paste"
+
+# 0 is no limit.
+[plugins.clipboard]
+most = 0
+days = 0
+pictures = 0
+
+# The keyboard of the MacBook feels like the external one.
+[plugins.keyboard]
+built_in = [
+    "section > f17",
+    "print-screen > f18",
+    "right-alt > f19",
+    "right-cmd > f20",
+    "caps-lock > `",
+    "fn > left-cmd",
+    "left-cmd > left-alt",
+    "left-ctrl > left-cmd",
+    "left-alt > left-ctrl",
+]
+
+[plugins.notes]
+folder = "~/.local/share/navgator/notes"
+
+[plugins.snippets]
+folder = "~/.local/share/navgator/snippets"
+
+[[plugins.commands.list]]
+name = "Search with Google"
+open = "https://www.google.com/search?q={query}"
+key = "g"
+icon = "https://www.google.com/favicon.ico"
+
+[[plugins.commands.list]]
+name = "VPN Connect"
+run = "osascript ~/.claude/skills/vpn-connect/connect.applescript connect"
+
+[[plugins.commands.list]]
+name = "VPN Disconnect"
+run = "osascript ~/.claude/skills/vpn-connect/connect.applescript disconnect"
+
+[[plugins.commands.list]]
+name = "VPN Refresh"
+run = "osascript ~/.claude/skills/vpn-connect/connect.applescript refresh"
+
+[[plugins.commands.list]]
+name = "VPN Gateway"
+run = "osascript ~/.claude/skills/vpn-connect/connect.applescript gateway {query}"
+
+[[plugins.commands.list]]
+name = "VPN Relaunch"
+run = "~/.claude/skills/vpn-connect/connect.sh relaunch"
+
 [list]
-sort = "name"
+sort = "recent"
+
+# Left Option is the key of the dictation.
+[keys]
+"ctrl+shift+right" = "step-inside"
+"ctrl+shift+left" = "step-out"
 
 [preview]
 bottom = ["github/page", "git/git", "github/pulls", "github/issues", "github/checks"]
