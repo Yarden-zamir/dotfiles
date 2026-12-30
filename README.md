@@ -94,6 +94,12 @@ Use `make stow-adopt-dry-run` and `make stow-adopt` only to import reviewed home
 Register Git maintenance with `git maintenance register --config-file ~/.config/git/maintenance.inc`.
 `make stow` creates that file empty if it is missing. Keep it local.
 
+kitshn updates every machine by itself: it starts [`bin/dotfiles-update`](bin/dotfiles-update) hourly and when a
+machine connects again, and [`windows/update.ps1`](windows/update.ps1) at sign-in and at night. An update that
+fails its check goes back to the version before. Local edits are never touched; kitshn reports a machine that
+stays behind for a day. Run the script by hand to update now. The Actions are in the recipe of the private overlay.
+Test both with `tests/dotfiles-update.sh` and `windows/test-update.ps1`.
+
 New repositories get no sample hooks (`init.templateDir` in [`.gitconfig`](.gitconfig)), because security
 tools scan each of them many times. `git init --template=<folder>` still works.
 

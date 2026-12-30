@@ -1,0 +1,112 @@
+#!/bin/bash
+# Update the dotfiles on this machine, and keep the last version that works.
+# kitshn starts it on every machine: hourly, and when a machine connects again. By hand: ./bin/dotfiles-update
+#
+# Exit 0: current, updated, or not possible right now (offline, local edits) for less than a day.
+# Exit 1: needs somebody. The new version failed and the old one is back, or nothing could update for a day.
+# windows/update.ps1 follows the same rules.
+set -uo pipefail
+
+# Bash reads a script while it runs, and an update can replace this one. So read it all first.
+main() {
+  local public state repo name branch head new broken="" key failed=0
+  public=$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd -P)
+  state="$HOME/.local/state/dotfiles-update"
+  export GIT_TERMINAL_PROMPT=0
+  export PATH="$HOME/.local/bin:$PATH"
+  mkdir -p "$state"
+  # Two runs at once: the second has nothing to add. A lock older than an hour is from a run that died.
+  find "$state/lock" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
+  mkdir "$state/lock" 2>/dev/null || { echo "another update runs"; return 0; }
+  # shellcheck disable=SC2064 # the folder is known now.
+  trap "rmdir '$state/lock'" EXIT
+
+  local repos=() olds=() news=()
+  for repo in "$public" "$(dirname "$(dirname "$public")")"/dotfiles-*/main; do
+    [ -e "$repo/.git" ] || continue
+    name=$(basename "$(dirname "$repo")")
+    if git -C "$repo" fetch -q origin main 2>/dev/null; then
+      touch "$state/$name.fetched"
+    else
+      [ -e "$state/$name.fetched" ] || touch "$state/$name.fetched"
+      if [ -n "$(find "$state/$name.fetched" -mmin +1440)" ]; then
+        echo "$name: GitHub did not answer for a day"; failed=1
+      else
+        echo "$name: GitHub does not answer now"
+      fi
+      continue
+    fi
+    head=$(git -C "$repo" rev-parse HEAD)
+    new=$(git -C "$repo" rev-parse FETCH_HEAD)
+    if git -C "$repo" merge-base --is-ancestor "$new" "$head"; then
+      echo "$name: current at ${head:0:7}"
+      continue
+    fi
+    branch=$(git -C "$repo" symbolic-ref -q --short HEAD)
+    if [ "$branch" != main ]; then blocked "$repo" "$name" "$new" "is on ${branch:-no branch}" || failed=1
+    elif [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
+      blocked "$repo" "$name" "$new" "has local edits" || failed=1
+    elif ! git -C "$repo" merge-base --is-ancestor "$head" "$new"; then
+      blocked "$repo" "$name" "$new" "has commits that are not on GitHub" || failed=1
+    else
+      repos+=("$repo") olds+=("$head") news+=("$new")
+    fi
+  done
+  [ ${#repos[@]} -gt 0 ] || return $failed
+
+  # A version that failed here is not tried again every hour. The next push is a new version.
+  key="${news[*]}"
+  if [ -f "$state/broken" ] && [ "$(head -1 "$state/broken")" = "$key" ]; then
+    echo "still on the version before, because this one failed:"
+    tail -n +2 "$state/broken"
+    return 1
+  fi
+
+  # Only a machine that was fine before can tell that the update broke it.
+  local fine=1 i
+  apply "$public" > "$state/before.log" 2>&1 || fine=0
+  for i in "${!repos[@]}"; do
+    git -C "${repos[$i]}" merge -q --ff-only "${news[$i]}" 2>"$state/after.log" || { broken="git could not update ${repos[$i]}"; break; }
+  done
+  if [ -z "$broken" ] && ! apply "$public" > "$state/after.log" 2>&1; then broken="the check failed"; fi
+  if [ -z "$broken" ]; then
+    for i in "${!repos[@]}"; do
+      echo "$(basename "$(dirname "${repos[$i]}")"): updated ${olds[$i]:0:7} -> ${news[$i]:0:7}"
+    done
+    rm -f "$state/broken"
+    return $failed
+  fi
+  if [ $fine = 0 ]; then
+    echo "updated, but the check fails, as it did before the update:"
+    tail -5 "$state/after.log"
+    return 1
+  fi
+  # --keep refuses to overwrite an edit that somebody made in the meantime.
+  for i in "${!repos[@]}"; do git -C "${repos[$i]}" reset -q --keep "${olds[$i]}" || echo "could not go back in ${repos[$i]}"; done
+  { echo "$key"; echo "$broken"; tail -5 "$state/after.log"; } > "$state/broken"
+  if apply "$public" > "$state/before.log" 2>&1; then echo "went back to the version before:"; else echo "went back, but the check still fails:"; fi
+  tail -n +2 "$state/broken"
+  return 1
+}
+
+# Fails when the oldest missing commit waits for more than a day.
+blocked() { # blocked <repo> <name> <new> <why>
+  local since
+  since=$(git -C "$1" log --format=%ct "HEAD..$3" | tail -1)
+  echo "$2 $4, so it stays $(git -C "$1" rev-list --count "HEAD..$3") commit(s) behind"
+  [ $(($(date +%s) - since)) -lt 86400 ]
+}
+
+# Put a version to use and check it. Servers do not use Stow.
+apply() {
+  cd "$1" || return 1
+  if [ -L "$HOME/.zshenv" ]; then
+    make -s stow || return 1
+    [ -z "$(zsh -c : 2>&1)" ] || { zsh -c :; echo "zsh does not start cleanly"; return 1; }
+  fi
+  ./bin/sync-agents && ./bin/sync-agents --check-settings || return 1
+  [ -z "$(CLAUDECODE=1 BASH_ENV="$PWD/.bashrc" bash -c : 2>&1)" ] || { echo "the agents' bash does not start cleanly"; return 1; }
+}
+
+main "$@"
+exit
