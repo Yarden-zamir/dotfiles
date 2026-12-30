@@ -570,6 +570,7 @@ def sync_aisdlc_copilot() -> None:
 
 
 def main() -> int:
+    raise SystemExit("deliberate failure to test going back")
     if sys.argv[1:] == ["--check-antigravity"]:
         sync_antigravity(discover_skill_sources(), check=True)
         return 0
