@@ -20,6 +20,8 @@ input = "com.apple.keylayout.ABC"
 "alt+shift+g" = { run = "windows:run", on = "windows:right-half" }
 "alt+shift+d" = { run = "windows:run", on = "windows:maximize" }
 "alt+shift+f" = { run = "windows:run", on = "windows:reasonable" }
+# Press the trackpad deep: the context menu, in place of Look Up.
+force-click = { run = "pointer:run", on = "pointer:menu" }
 f1 = { run = "dock:go", on = "dock:1" }
 f2 = { run = "dock:go", on = "dock:2" }
 f3 = { run = "dock:go", on = "dock:3" }
@@ -32,7 +34,7 @@ f9 = { run = "dock:go", on = "dock:9" }
 f10 = { run = "dock:go", on = "dock:10" }
 
 [look]
-theme = "neo-brutalism"
+theme = "catppuccin"
 mode = "dark"
 size = 20
 density = "roomy"
@@ -119,6 +121,9 @@ plugin = "menus"
 
 [[sources]]
 plugin = "keyboard"
+
+[[sources]]
+plugin = "pointer"
 
 [[rules]]
 when = "is:archived"
