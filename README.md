@@ -231,5 +231,6 @@ compacts 33,000 tokens before that, at about 917,000. The sync removes sizes tha
   `bin/sync-vscode --save` after you add or remove one.
 - [`tests/`](tests): [`zle-editor.zsh`](tests/zle-editor.zsh) drives the ZLE
   widgets under `zsh/zpty`; [`wt-migrate.sh`](tests/wt-migrate.sh) tests the
-  layout conversion.
+  layout conversion; [`t3-open-path.mjs`](tests/t3-open-path.mjs) checks which
+  T3 Code project a path opens in.
   No test sends keystrokes to a real terminal.

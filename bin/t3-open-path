@@ -50,34 +50,46 @@ function container(path) {
 }
 
 // A container is one T3 project, rooted at its primary checkout: the worktree
-// that holds the HEAD branch of .bare. That is <container>/main in most repos,
-// but kitshn, for example, has no main/ folder. Without such a worktree
-// (detached or unchecked-out HEAD), the root is <container>/main.
+// that holds the HEAD branch of .bare, else the one that holds the default
+// branch of origin. HEAD can name a branch that has no worktree. Without
+// either, null.
 function primaryCheckout(dir) {
   const bare = join(dir, ".bare");
-  try {
-    const head = git(["--git-dir", bare, "symbolic-ref", "--quiet", "HEAD"]);
-    let worktree = null;
-    for (const line of git(["--git-dir", bare, "worktree", "list", "--porcelain"]).split("\n")) {
-      if (line.startsWith("worktree ")) worktree = line.slice("worktree ".length);
-      else if (line === `branch ${head}` && worktree !== null) return worktree;
+  const checkouts = new Map();
+  let worktree;
+  for (const line of git(["--git-dir", bare, "worktree", "list", "--porcelain"]).split("\n")) {
+    if (line.startsWith("worktree ")) worktree = line.slice("worktree ".length);
+    else if (line.startsWith("branch ")) checkouts.set(line.slice("branch ".length), worktree);
+  }
+  for (const [ref, prefix] of [["HEAD", "refs/heads/"], ["refs/remotes/origin/HEAD", "refs/remotes/origin/"]]) {
+    let branch;
+    try {
+      branch = git(["--git-dir", bare, "symbolic-ref", "--quiet", ref]);
+    } catch {
+      continue; // Detached, or origin has no known default branch.
     }
-  } catch {} // Detached HEAD: use the main/ fallback.
-  return join(dir, "main");
+    const found = checkouts.get(branch.replace(prefix, "refs/heads/"));
+    if (found && existsSync(found)) return found;
+  }
+  return null;
+}
+
+// The worktree that holds path, or null, for example for .bare itself.
+function topLevel(path) {
+  const dir = statSync(path).isDirectory() ? path : dirname(path);
+  try {
+    return realpathSync(git(["-C", dir, "rev-parse", "--show-toplevel"]));
+  } catch {
+    return null;
+  }
 }
 
 // A path in another worktree of the container names that checkout, so the new
 // thread starts there. Git gives the worktree top level, also for nested
 // folders. Paths in the primary checkout or outside a worktree give null.
 function checkout(path, root) {
-  const dir = statSync(path).isDirectory() ? path : dirname(path);
-  let top;
-  try {
-    top = realpathSync(git(["-C", dir, "rev-parse", "--show-toplevel"]));
-  } catch {
-    return null; // Not inside a worktree, for example .bare itself.
-  }
-  if (top === root) return null;
+  const top = topLevel(path);
+  if (top === null || top === root) return null;
   let branch = null;
   try {
     branch = git(["-C", top, "symbolic-ref", "--quiet", "--short", "HEAD"]) || null;
@@ -134,10 +146,9 @@ try {
   fail(`no such path: ${target}`);
 }
 const repoContainer = container(path);
-const workspaceRoot = repoContainer === null ? path : primaryCheckout(repoContainer);
-if (!existsSync(workspaceRoot) || !statSync(workspaceRoot).isDirectory()) {
-  fail(`project root is not a directory: ${workspaceRoot}`);
-}
+// Without a primary checkout, the opened worktree is a project of its own.
+const workspaceRoot = (repoContainer && (primaryCheckout(repoContainer) ?? topLevel(path))) ?? path;
+if (!statSync(workspaceRoot).isDirectory()) fail(`not a folder: ${workspaceRoot}`);
 
 const checkoutTarget =
   repoContainer === null ? null : checkout(path, realpathSync(workspaceRoot));
