@@ -97,11 +97,11 @@ blocked() { # blocked <repo> <name> <new> <why>
   [ $(($(date +%s) - since)) -lt 86400 ]
 }
 
-# Put a version to use and check it. Servers do not use Stow.
+# Put a version to use and check it. Only the Mac gets all its home links from Stow; servers have a few.
 apply() {
   cd "$1" || return 1
   if [ -L "$HOME/.zshenv" ]; then
-    make -s stow || return 1
+    [ "$(uname)" != Darwin ] || make -s stow || return 1
     [ -z "$(zsh -c : 2>&1)" ] || { zsh -c :; echo "zsh does not start cleanly"; return 1; }
   fi
   ./bin/sync-agents && ./bin/sync-agents --check-settings || return 1
