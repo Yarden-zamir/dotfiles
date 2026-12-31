@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$HomeDirectory = $env:USERPROFILE,
-    [string]$ProfilePath = $PROFILE
+    [string]$ProfilePath = $PROFILE,
+    [switch]$KeepTools
 )
 
 $ErrorActionPreference = 'Stop'
@@ -104,8 +105,10 @@ $settings = if (Test-Path $settingsPath) { Get-Content $settingsPath -Raw | Conv
 if (-not $settings.ContainsKey('env')) { $settings['env'] = @{} }
 $bashPath = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
 if (-not (Test-Path $bashPath)) { throw 'Install Git for Windows first.' }
-$settings['env']['CLAUDE_CODE_GIT_BASH_PATH'] = $bashPath
-Write-Configuration $settingsPath (($settings | ConvertTo-Json -Depth 50) + "`n")
+if ($settings['env']['CLAUDE_CODE_GIT_BASH_PATH'] -ne $bashPath) {
+    $settings['env']['CLAUDE_CODE_GIT_BASH_PATH'] = $bashPath
+    Write-Configuration $settingsPath (($settings | ConvertTo-Json -Depth 50) + "`n")
+}
 
 $codexHome = Join-Path $HomeDirectory '.codex'
 Install-Entry "$repository\.claude\CLAUDE.md" "$codexHome\AGENTS.md"
@@ -115,6 +118,24 @@ Install-Entry "$repository\.claude\CLAUDE.md" (Join-Path $HomeDirectory '.copilo
 $geminiConfig = Join-Path $HomeDirectory '.gemini\config'
 Install-Entry "$repository\.claude\CLAUDE.md" "$geminiConfig\GEMINI.md"
 Sync-SkillDirectory (Join-Path $geminiConfig 'skills') $portableSkills
+
+# cmcp is the one way to a service on every machine. Without it, Claude and Codex keep their own connectors.
+if (-not $KeepTools -and (Get-Command uv -ErrorAction SilentlyContinue)) {
+    if (Get-Command cmcp -ErrorAction SilentlyContinue) { cmcp daemon stop *> $null } # Windows replaces no file in use
+    $installed = uv tool install --quiet --upgrade --python 3.15 'git+https://github.com/Yarden-zamir/claude-mcp-call' 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { Write-Warning "cmcp was not updated: $installed" }
+}
+if ((Get-Command uv -ErrorAction SilentlyContinue) -and (Get-Command cmcp -ErrorAction SilentlyContinue)) {
+    $saved = $env:USERPROFILE, $env:PYTHONUTF8
+    try {
+        $env:USERPROFILE = $HomeDirectory
+        $env:PYTHONUTF8 = '1'
+        uv run --quiet --script "$repository\bin\sync-agents" --settings
+        if ($LASTEXITCODE -ne 0) { throw 'The agent settings were not applied. See the message above.' }
+    } finally { $env:USERPROFILE, $env:PYTHONUTF8 = $saved }
+} else {
+    Write-Warning 'Install uv, then run this again: agents have no cmcp here.'
+}
 
 $gitKeys = @(
     'filter.lfs.clean', 'filter.lfs.smudge', 'filter.lfs.process', 'filter.lfs.required',
@@ -136,8 +157,11 @@ $gitSettings = [ordered]@{
     'user.email' = 'dev@yarden-zamir.com'
     'core.autocrlf' = 'input'
     'core.excludesfile' = (Join-Path $repository 'global.gitignore').Replace('\', '/')
+    'dotfiles.root' = $repository.Replace('\', '/')
     'core.hooksPath' = (Join-Path $HomeDirectory '.config\git\hooks').Replace('\', '/')
 }
+# Git Bash copies files instead of linking them unless the checkout hook asks for real links.
+if ($useLinks) { $gitSettings['dotfiles.windowsSymlinks'] = 'true' }
 foreach ($entry in $gitSettings.GetEnumerator()) {
     git config --global $entry.Key $entry.Value
     if ($LASTEXITCODE -ne 0) { throw "Could not set Git setting: $($entry.Key)" }

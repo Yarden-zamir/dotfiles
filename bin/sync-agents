@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -136,6 +135,8 @@ def sync_antigravity(skills: dict[str, pathlib.Path], *, check: bool = False) ->
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     if root.stat().st_mode & 0o077:
         raise RuntimeError(f"Expected private directory {root}")
+    import fcntl  # not on Windows, where only --settings runs
+
     with (root / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         publish_snapshot(root, skills, check=check)
@@ -248,6 +249,8 @@ CODEX_SKILLS = (*CODEX_PLUGINS, "excel-live-control", *(
 # Codex's apps are the connections of the ChatGPT account: GitHub, Gmail, Drive and so on. They stay off,
 # also ones that are connected later. Only OpenAI's own tools without an outside account are on.
 CODEX_APPS = ("connector_openai_audiogen", "connector_openai_video_tool")
+# The Codex app writes this one into config.toml itself, for its browser and computer tools. It reaches no service.
+CODEX_OWN_SERVER = "node_repl"
 
 
 # No agent has MCP servers except T3's own. Agents reach the servers listed here, and the ones that
@@ -421,7 +424,9 @@ def sync_settings(check=False):
     # Hide only what cmcp can start itself, so that no server is lost.
     hidden = ["claude-artifacts", *claude_servers()]
     sync_cmcp(offered, check)
-    profiles = [".claude", ".copilot", ".pi/agent"]
+    profiles = [".claude", ".copilot"]
+    if sys.platform != "win32" or PI_AGENT.is_dir():
+        profiles.append(".pi/agent")
     if work:
         profiles.append(".claude-work")
     if (HOME / ".claude-work-aisdlc").is_dir():
@@ -517,7 +522,8 @@ def refuse_own_servers() -> None:
     found = {}
     path = CODEX_HOME / "config.toml"
     if path.is_file():
-        found[path] = list(tomlkit.parse(path.read_bytes()).get("mcp_servers", {}))
+        servers = tomlkit.parse(path.read_bytes()).get("mcp_servers", {})
+        found[path] = [name for name in servers if name != CODEX_OWN_SERVER]
     for path in (PI_AGENT / "mcp.json", HOME / ".t3" / "userdata" / "settings.json"):
         if path.is_file():
             found[path] = list(json.loads(path.read_text()).get("mcpServers", {}))
@@ -579,8 +585,13 @@ def main() -> int:
         refuse_own_servers()
         refuse_old_builds()
         return 0
+    if sys.argv[1:] == ["--settings"]:  # windows/install.ps1, which links prompts and skills itself
+        register_servers(overlay_settings()[2])
+        sync_settings()
+        refuse_own_servers()
+        return 0
     if sys.argv[1:]:
-        raise SystemExit("usage: sync-agents [--check-antigravity | --check-settings]")
+        raise SystemExit("usage: sync-agents [--settings | --check-antigravity | --check-settings]")
     count = sync_skills()
     register_servers(overlay_settings()[2])
     sync_settings()

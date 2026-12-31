@@ -244,6 +244,9 @@ for path, text in (
         assert "only through cmcp" in error and str(path) in error, error
     assert path.read_text() == text
     path.write_bytes(before[path]) if path in before else path.unlink()
+codex.write_bytes(before[codex] + b'\n[mcp_servers.node_repl]\ncommand = "x"\n')  # the Codex app's own
+run("--check-settings")
+codex.write_bytes(before[codex])
 for path in (pi_servers, t3):
     path.write_text('{"mcpServers": {}}')
 run("--check-settings")

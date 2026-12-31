@@ -26,7 +26,7 @@ try {
     $oldBlock = (Get-Content "$PSScriptRoot\profile.ps1" -Raw).TrimEnd()
     New-Item -ItemType Directory -Path (Split-Path $testProfile -Parent) -Force | Out-Null
     Set-Content $testProfile "`$keepMe = 'yes'`n`n$oldBlock`n`n$oldBlock"
-    & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile
+    & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile -KeepTools
     Assert-True ($LASTEXITCODE -eq 0) 'Installer Git commands failed.'
     $settings = Get-Content "$testHome\.claude\settings.json" -Raw | ConvertFrom-Json
     Assert-True ($settings.autoUpdatesChannel -eq 'stable') 'Existing Claude settings changed.'
@@ -35,6 +35,13 @@ try {
     Assert-True ((Get-Content "$testHome\.claude\.credentials.json") -eq 'sentinel-not-a-real-credential') 'Credentials changed.'
     $config = Get-Content "$testHome\.codex\config.toml" -Raw
     Assert-True ($config.Contains('[desktop]') -and $config.Contains('keep = true')) 'Windows Codex config changed.'
+    if ((Get-Command uv -ErrorAction SilentlyContinue) -and (Get-Command cmcp -ErrorAction SilentlyContinue)) {
+        Assert-True ($settings.disableClaudeAiConnectors -eq $true) 'Claude still has its own connectors.'
+        Assert-True ($config -match '(?ms)^\[apps\._default\]\s+enabled = false') 'Codex still has its own apps.'
+        $offered = (Get-Content "$testHome\.config\claude-mcp-call\config.json" -Raw | ConvertFrom-Json).servers
+        Assert-True ($offered -contains 'cloudflare') 'cmcp does not offer Cloudflare.'
+        Assert-True (-not (Test-Path "$testHome\.pi")) 'Settings for Pi, which is not installed.'
+    } else { Write-Host 'SKIP: no uv or cmcp here, so no service settings.' }
     $sharedHash = (Get-FileHash "$PSScriptRoot\..\.claude\CLAUDE.md").Hash
     Assert-True ((Get-FileHash "$testHome\.codex\AGENTS.md").Hash -eq $sharedHash) 'Codex instructions differ from shared instructions.'
     Assert-True ((Get-FileHash "$testHome\.gemini\config\GEMINI.md").Hash -eq $sharedHash) 'Antigravity instructions differ from shared instructions.'
@@ -48,7 +55,7 @@ try {
         New-Item -ItemType Directory -Path "$foreignHome\.claude\skills" -Force | Out-Null
         New-Item -ItemType SymbolicLink -Path "$foreignHome\.claude\skills\uv-python" -Target (Join-Path $temporary 'not-ours') | Out-Null
         $refused = $false
-        try { & "$PSScriptRoot\install.ps1" -HomeDirectory $foreignHome -ProfilePath "$foreignHome\profile.ps1" } catch { $refused = "$_" -like 'Refuse to replace*' }
+        try { & "$PSScriptRoot\install.ps1" -HomeDirectory $foreignHome -ProfilePath "$foreignHome\profile.ps1" -KeepTools } catch { $refused = "$_" -like 'Refuse to replace*' }
         Assert-True $refused 'The installer replaced a link that is not ours.'
     }
     Assert-True ((git config --global user.email) -eq 'dev@yarden-zamir.com') 'Git identity differs.'
@@ -65,7 +72,7 @@ try {
     Assert-True ($exclude.Contains('/local-settings.txt')) 'Shared file exclusion is missing.'
     Assert-True (@(Get-ChildItem "$fixture\main" -Directory | Where-Object Name -Like 'C*').Count -eq 0) 'Hook created a drive path inside the worktree.'
     $before = @(Get-ChildItem $testHome -Recurse -Force | Where-Object Name -Like '*.backup-*').Count
-    & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile
+    & "$PSScriptRoot\install.ps1" -HomeDirectory $testHome -ProfilePath $testProfile -KeepTools
     $after = @(Get-ChildItem $testHome -Recurse -Force | Where-Object Name -Like '*.backup-*').Count
     Assert-True ($before -eq $after) 'Unchanged reinstall created new backups.'
     $profileText = Get-Content $testProfile -Raw

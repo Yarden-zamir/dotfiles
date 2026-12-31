@@ -141,7 +141,8 @@ The hook reuses the shared linker and converts Git drive paths for Git Bash.
 The PowerShell profile adds `g`, `github`, a Git branch prompt, and the Claude Git Bash path.
 Developer Mode enables symlinks. Otherwise, the installer copies files and preserves replaced files with timestamped `.backup-*` names.
 Run the installer again after dotfiles updates. Existing credentials, unrelated skills, and local settings remain in place.
-The installer does not install tools, change security settings, or port zsh.
+The installer installs and upgrades `cmcp` with `uv`, and runs `bin/sync-agents --settings`, so Claude and Codex reach services
+only through `cmcp`, as on the other machines. It installs no other tools, changes no security settings and does not port zsh.
 Run `pwsh -NoProfile -File windows/test-install.ps1` to check settings preservation, repeat installs, and the profile in temporary directories.
 
 ## Shared agent workflow
