@@ -20,6 +20,9 @@ input = "com.apple.keylayout.ABC"
 "alt+shift+g" = { run = "windows:run", on = "windows:right-half" }
 "alt+shift+d" = { run = "windows:run", on = "windows:maximize" }
 "alt+shift+f" = { run = "windows:run", on = "windows:reasonable" }
+# < and >: the menu entry of the app, or else the side buttons of a mouse.
+"ctrl+shift+," = { run = "pointer:run", on = "pointer:back" }
+"ctrl+shift+." = { run = "pointer:run", on = "pointer:forward" }
 # Press the trackpad deep: the context menu, in place of Look Up.
 force-click = { run = "pointer:run", on = "pointer:menu" }
 f1 = { run = "dock:go", on = "dock:1" }
