@@ -13,6 +13,8 @@ input = "com.apple.keylayout.ABC"
 "cmd+shift+v" = "in:clipboard"
 "cmd+shift+b" = "in:snippets"
 "ctrl+cmd+3" = "in:emoji"
+# Two taps of the clipboard key of the Defy.
+"ctrl+alt+shift+cmd+v" = "in:screenshots"
 "ctrl+shift+f" = "in:finder"
 "ctrl+shift+n" = "in:notes"
 "ctrl+shift+p" = "view:needs-me"
@@ -122,6 +124,9 @@ plugin = "calculator"
 plugin = "generator"
 
 [[sources]]
+plugin = "screenshots"
+
+[[sources]]
 plugin = "shortcuts"
 
 [[sources]]
@@ -192,6 +197,10 @@ built_in = [
     "left-ctrl > left-cmd",
     "left-alt > left-ctrl",
 ]
+
+[plugins.dock]
+theme = "neo-brutalist"
+duration = 550
 
 [plugins.notes]
 folder = "~/.local/share/navgator/notes"
