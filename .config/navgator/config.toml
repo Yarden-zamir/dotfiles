@@ -32,6 +32,17 @@ f7 = { run = "dock:go", on = "dock:7" }
 f8 = { run = "dock:go", on = "dock:8" }
 f9 = { run = "dock:go", on = "dock:9" }
 f10 = { run = "dock:go", on = "dock:10" }
+# The top row of the Defy: a tap is 1 to 5, a longer press 6 to 10.
+"ctrl+alt+shift+cmd+f1" = { run = "dock:go", on = "dock:1" }
+"ctrl+alt+shift+cmd+f2" = { run = "dock:go", on = "dock:2" }
+"ctrl+alt+shift+cmd+f3" = { run = "dock:go", on = "dock:3" }
+"ctrl+alt+shift+cmd+f4" = { run = "dock:go", on = "dock:4" }
+"ctrl+alt+shift+cmd+f5" = { run = "dock:go", on = "dock:5" }
+"ctrl+alt+shift+cmd+f6" = { run = "dock:go", on = "dock:6" }
+"ctrl+alt+shift+cmd+f7" = { run = "dock:go", on = "dock:7" }
+"ctrl+alt+shift+cmd+f8" = { run = "dock:go", on = "dock:8" }
+"ctrl+alt+shift+cmd+f9" = { run = "dock:go", on = "dock:9" }
+"ctrl+alt+shift+cmd+f10" = { run = "dock:go", on = "dock:10" }
 
 [look]
 theme = "catppuccin"
