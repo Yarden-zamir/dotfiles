@@ -340,6 +340,7 @@ def register_servers(servers):
     if not claude:
         return
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    # Not in the home folder: there Claude reads ~/.claude/settings.json as project settings too, which deny our servers.
     wanted = CMCP_SERVERS | {name: (spec["command"],) for name, spec in servers.items()}
     for name, (target, *args) in wanted.items():
         remote = target.startswith("https://")
@@ -347,7 +348,7 @@ def register_servers(servers):
         if target and name not in claude_servers():
             transport = "http" if remote else "stdio"
             subprocess.run([claude, "mcp", "add", "--scope", "user", "--transport", transport, name, "--", target, *args],
-                           env=env, check=True, stdout=subprocess.DEVNULL)
+                           env=env, cwd=tempfile.gettempdir(), check=True, stdout=subprocess.DEVNULL)
 
 
 def require_cmcp():
