@@ -50,7 +50,7 @@ f10 = { run = "dock:go", on = "dock:10" }
 "ctrl+alt+shift+cmd+f10" = { run = "dock:go", on = "dock:10" }
 
 [look]
-theme = "catppuccin"
+theme = "neo-brutalism"
 mode = "dark"
 size = 20
 density = "roomy"
@@ -144,6 +144,9 @@ plugin = "keyboard"
 [[sources]]
 plugin = "pointer"
 
+[[sources]]
+plugin = "keys"
+
 [[rules]]
 when = "is:archived"
 hide = true
@@ -201,6 +204,11 @@ built_in = [
 [plugins.dock]
 theme = "neo-brutalist"
 duration = 550
+
+# Keys on screen. Without rules here, what only writes text is hidden.
+[plugins.keys]
+on = true
+theme = "neo-brutalist"
 
 [plugins.notes]
 folder = "~/.local/share/navgator/notes"
