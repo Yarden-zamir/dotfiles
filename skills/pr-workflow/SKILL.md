@@ -24,7 +24,7 @@ Determine the requested endpoint first. A local review produces findings. A requ
 
 ## Integrate and verify
 
-Merge only the reviewed head using an expected revision when supported. Check the host’s actual result after queueing, squash or rebase. Compare integrated content with the tested candidate. Recheck differences. Start follow-up work from the updated base after merge.
+Merge only the reviewed head using an expected revision when supported. Read its full SHA in a call before the merge (`git rev-parse`, `headRefOid`), and never complete a short one. Check the host’s actual result after queueing, squash or rebase. Compare integrated content with the tested candidate. Recheck differences. Start follow-up work from the updated base after merge.
 
 For releases, pin artifacts to the verified source. Separate untrusted builds from privileged publication. Publish rolling releases only from the authorized default branch. Pin required consumer checks and exercise changing external inputs separately.
 
